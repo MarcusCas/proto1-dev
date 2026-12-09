@@ -39,7 +39,7 @@ const HERO_RARITIES = [
   { key: "epic", name: "Epic", className: "rarity-epic", weight: 10, dps: 1.62, hp: 1.55, regen: 1.34 },
   { key: "legendary", name: "Legendary", className: "rarity-legendary", weight: 4, dps: 2.05, hp: 1.96, regen: 1.62 },
   { key: "mythic", name: "Mythic", className: "rarity-mythic", weight: 1, dps: 2.7, hp: 2.5, regen: 2.0 },
-  { key: "uber", name: "Uber Relic", className: "rarity-uber", weight: 0.02, dps: 4.8, hp: 4.4, regen: 3.8 },
+  { key: "uber", name: "Uber", className: "rarity-uber", weight: 0.02, dps: 4.8, hp: 4.4, regen: 3.8 },
   { key: "godlike", name: "Godlike", className: "rarity-godlike", weight: 0.002, dps: 8.6, hp: 7.9, regen: 6.8 }
 ];
 
@@ -1666,7 +1666,7 @@ function recruitGuaranteedRare(state) {
   if (hero.rarity === "godlike") {
     log(state, "GODLIKE PULL!!! You recruited a Godlike hero!");
   } else if (hero.rarity === "uber") {
-    log(state, "ULTRA PULL! You recruited an Uber Relic hero.");
+    log(state, "ULTRA PULL! You recruited an Uber hero.");
   }
 }
 
@@ -1709,7 +1709,7 @@ function recruitOne(state, quiet) {
     if (hero.rarity === "godlike") {
       log(state, "GODLIKE PULL!!! You recruited a Godlike hero!");
     } else if (hero.rarity === "uber") {
-      log(state, "ULTRA PULL! You recruited an Uber Relic hero.");
+      log(state, "ULTRA PULL! You recruited an Uber hero.");
     }
   }
   return { type: "new", hero };
@@ -1754,7 +1754,7 @@ function recruitMultiple(state, count) {
     log(state, `GODLIKE PULL!!! You recruited ${godlikePulls} Godlike hero${godlikePulls === 1 ? "" : "es"}!`);
   }
   if (uberPulls > 0) {
-    log(state, `ULTRA PULL! You recruited ${uberPulls} Uber Relic hero${uberPulls === 1 ? "" : "es"}.`);
+    log(state, `ULTRA PULL! You recruited ${uberPulls} Uber hero${uberPulls === 1 ? "" : "es"}.`);
   }
 }
 
@@ -2600,7 +2600,7 @@ function render(state) {
   }
   document.getElementById("uniqueAbilityStatus").textContent = uniqueParts.length
     ? `★ Unique: ${uniqueParts.join(" | ")}`
-    : "★ Unique: none active (only Uber Relic/Godlike heroes or gear grant these).";
+    : "★ Unique: none active (only Uber/Godlike heroes or gear grant these).";
 
   document.getElementById("partyHpText").textContent = `${fmt(state.partyHp)} / ${fmt(stats.maxHp)}`;
   document.getElementById("partyHpBar").style.width = `${Math.max(0, Math.min(100, (state.partyHp / stats.maxHp) * 100))}%`;

@@ -42,14 +42,14 @@ Create a mobile-style idle RPG that captures the *feeling* of classic social fan
     rarity item can ever carry.
   - Auto-equip option (affix value counted in auto-equip scoring).
 - **Heroes**:
-  - Hero rarities: Common, Rare, Epic, Legendary, Mythic, Uber Relic, Godlike.
+  - Hero rarities: Common, Rare, Epic, Legendary, Mythic, Uber, Godlike.
   - Role archetypes: Vanguard (tank) / Striker (DPS) / Mystic (healer), each
     with a real combat mechanic (passive mitigation / periodic crit burst /
     periodic heal burst), not just stat multipliers.
   - Epic+ heroes get a real named ability (Bulwark / Deadly Precision /
     Greater Heal) whose power scales with rarity tier — this is what makes a
     rare hero meaningfully stronger than a common one, not just bigger numbers.
-  - Uber Relic/Godlike heroes ALSO get a unique signature ability on top of
+  - Uber/Godlike heroes ALSO get a unique signature ability on top of
     that (Guardian's Wrath / Guardian Angel / Execution) — an effect no
     lower rarity can ever roll, not just a bigger version of the same thing.
   - **Hero Ascension**: spend Hero Shards (earned from duplicate recruits,
