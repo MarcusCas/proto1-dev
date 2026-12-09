@@ -1030,6 +1030,70 @@ textarea:focus {
   box-shadow: 0 0 0 2px rgba(201, 168, 106, 0.22);
 }
 
+/* Compact, scan-first sizing for Party & Recruitment so the panel stays
+   playable without oversized text/buttons dominating the viewport. */
+[data-panel="party"] h2 {
+  font-size: 1.2rem;
+}
+
+[data-panel="party"] .label {
+  font-size: 0.74rem;
+}
+
+[data-panel="party"] .sub-widget {
+  padding: 7px;
+}
+
+[data-panel="party"] [data-widget="partyRecruitment"] .button-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+[data-panel="party"] [data-widget="partyRecruitment"] .button-row button {
+  font-size: 0.8rem;
+  padding: 7px 8px;
+}
+
+[data-panel="party"] .filter-row label {
+  font-size: 0.78rem;
+}
+
+[data-panel="party"] .roster {
+  gap: 8px;
+  max-height: 320px;
+}
+
+[data-panel="party"] .hero-row {
+  padding: 8px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-panel="party"] .hero-row > div:first-child {
+  min-width: 0;
+}
+
+[data-panel="party"] .hero-row > div:first-child > div:first-child {
+  font-size: 0.93rem;
+  line-height: 1.2;
+}
+
+[data-panel="party"] .hero-row .tiny {
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+
+[data-panel="party"] .hero-row .item-actions {
+  margin-top: 2px;
+}
+
+[data-panel="party"] .hero-row .item-actions button {
+  font-size: 0.75rem;
+  padding: 5px 8px;
+}
+
 .hero-tag {
   display: inline-block;
   padding: 2px 6px;

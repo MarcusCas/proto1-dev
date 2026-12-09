@@ -2763,10 +2763,10 @@ function render(state) {
       const breakdown = heroStatBreakdown(hero);
       const roleHint =
         hero.roleKey === "vanguard"
-          ? "Vanguard: mitigates party damage taken"
+          ? "Vanguard: mitigates incoming damage"
           : hero.roleKey === "mystic"
-          ? "Mystic: periodically bursts heal the party"
-          : "Striker: periodically lands a bonus crit";
+          ? "Mystic: periodic burst healing"
+          : "Striker: periodic crit burst";
       const abilityLine = hero.ability ? `<div class="tiny affix-text">✦ ${hero.ability.description}</div>` : "";
       const uniqueAbilityLine = hero.uniqueAbility
         ? `<div class="tiny unique-ability-text">★ ${hero.uniqueAbility.description}</div>`
@@ -2797,7 +2797,7 @@ function render(state) {
             ${selectedHeroIds.has(hero.id) ? "Unselect" : "Select"}
           </button>
           <button data-action="ascend-hero" data-id="${hero.id}" ${!canAscend ? "disabled" : ""} title="Permanently +${HERO_ASCENSION_PERCENT_PER_LEVEL}% stats — needs duplicate recruits of this exact hero">
-            Ascend (${shardCost} shards + ${dupeCost} dupes)
+            Ascend (${shardCost} shards, ${dupeCost} dupes)
           </button>
           <div class="tiny">XP ${Math.floor(hero.xp)} / ${hero.xpToNext}</div>
         </div>
