@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Echoes of the Shattered Wilds - Idle Prototype</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="card">
+      <h1>Echoes of the Shattered Wilds</h1>
+      <p class="subtitle">Classic MMO-inspired idle RPG prototype (original IP)</p>
+      <div class="zone-progress-strip">
+        <div class="zone-progress-top">
+          <div class="zone-progress-main">
+            <div class="zone-progress-header">
+              <span id="currentZoneProgressTitle">Current Zone Progress</span>
+              <strong id="currentZoneProgressText"></strong>
+            </div>
+            <div class="bar sketch">
+              <div id="currentZoneProgressFill" class="fill zone-progress"></div>
+            </div>
+          </div>
+          <div class="zone-progress-main">
+            <div class="zone-progress-header">
+              <span>All Zones Progress</span>
+              <strong id="allZonesProgressText"></strong>
+            </div>
+            <div class="bar sketch">
+              <div id="allZonesProgressFill" class="fill zone-progress-all"></div>
+            </div>
+          </div>
+          <div class="zone-enemy-preview">
+            <div id="zoneEnemySketch" class="enemy-sketch type-raider">
+              <div class="enemy-horns"></div>
+              <div class="enemy-face">
+                <span class="enemy-eye left"></span>
+                <span class="enemy-eye right"></span>
+                <span class="enemy-mouth"></span>
+              </div>
+            </div>
+            <div class="zone-enemy-meta">
+              <span class="label">Current Foe</span>
+              <strong id="zoneEnemyName"></strong>
+            </div>
+          </div>
+        </div>
+        <div id="zoneMasteryRow" class="zone-mastery-row"></div>
+      </div>
+      <div class="stats-grid">
+        <div><span class="label">Zone</span><strong id="zoneName"></strong></div>
+        <div><span class="label">Wave</span><strong id="wave"></strong></div>
+        <div><span class="label">Highest Wave</span><strong id="highestWave"></strong></div>
+        <div><span class="label">Gold</span><strong id="gold"></strong></div>
+        <div><span class="label">Echo Essence</span><strong id="essence"></strong></div>
+        <div><span class="label">Gems</span><strong id="gems"></strong></div>
+        <div><span class="label">Party Slots</span><strong id="partySlots"></strong></div>
+        <div><span class="label">Recruit Tokens</span><strong id="recruitTokens"></strong></div>
+        <div><span class="label">Hero Shards</span><strong id="heroShards"></strong></div>
+        <div><span class="label">Total Kills</span><strong id="kills"></strong></div>
+      </div>
+    </header>
+
+    <section class="layout">
+      <article class="card full pinned-hud-card" data-panel="pinnedHud">
+        <div class="panel-title-row">
+          <h2>Pinned HUD</h2>
+        </div>
+        <div id="pinnedMetrics" class="pinned-metrics"></div>
+        <div id="pinnedWindowsGrid" class="pinned-windows-grid"></div>
+      </article>
+
+      <article class="card" data-panel="battlefield">
+        <div class="panel-title-row">
+          <h2>Battlefield</h2>
+          <button data-action="toggle-panel-pin" data-panel="battlefield" class="pin-panel-btn">Pin</button>
+        </div>
+        <div class="bar-block">
+          <div class="bar-label">Party HP: <span id="partyHpText"></span></div>
+          <div class="bar"><div id="partyHpBar" class="fill party"></div></div>
+        </div>
+        <div class="bar-block">
+          <div class="bar-label">Enemy: <span id="enemyName"></span></div>
+          <div class="bar"><div id="enemyHpBar" class="fill enemy"></div></div>
+          <div class="tiny" id="enemyHpText"></div>
+        </div>
+        <div class="bar-block">
+          <div class="bar-label">Focus Energy: <span id="focusText"></span></div>
+          <div class="bar"><div id="focusBar" class="fill focus"></div></div>
+          <div class="tiny">Use Focus Energy for manual burst attacks.</div>
+        </div>
+        <div class="button-row">
+          <button id="activeStrikeBtn">Rally Strike</button>
+        </div>
+        <div class="stats-grid two">
+          <div><span class="label">Party DPS</span><strong id="dps"></strong></div>
+          <div><span class="label">Regen / sec</span><strong id="regen"></strong></div>
+          <div><span class="label">Avg Hero Level</span><strong id="heroLevel"></strong></div>
+          <div><span class="label">Party Power</span><strong id="partyPower"></strong></div>
+          <div><span class="label">Click Combo</span><strong id="clickCombo"></strong></div>
+          <div><span class="label">Manual Strikes</span><strong id="manualClicks"></strong></div>
+        </div>
+        <div class="ui-group">
+          <span class="label">Role Composition</span>
+          <p class="tiny" id="tankRoleStatus"></p>
+          <p class="tiny" id="healerRoleStatus"></p>
+          <p class="tiny" id="strikerRoleStatus"></p>
+          <p class="tiny" id="gearAffixStatus"></p>
+          <p class="tiny" id="uniqueAbilityStatus"></p>
+        </div>
+      </article>
+
+      <article class="card" data-panel="runControls">
+        <div class="panel-title-row">
+          <h2>Run & Zone</h2>
+          <button data-action="toggle-panel-pin" data-panel="runControls" class="pin-panel-btn">Pin</button>
+        </div>
+        <div class="ui-group">
+          <span class="label">Run State</span>
+          <div class="button-row">
+            <button id="toggleRunBtn">Rest</button>
+          </div>
+        </div>
+        <div class="ui-group">
+          <div class="inline inline-control">
+            <span>Current Zone</span>
+            <div class="custom-select" id="zoneSelectWrap">
+              <button type="button" id="zoneSelectBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
+                <span id="zoneSelectBtnText">Zone</span>
+                <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
+              </button>
+              <ul id="zoneSelectList" class="custom-select-list" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <p class="tiny">Pick where the party fights. Each zone changes enemy strength and rewards.</p>
+        </div>
+        <div class="ui-group caravan-command">
+          <span class="label">Caravan Command</span>
+          <div class="bar-block">
+            <div class="bar-label">Morale: <span id="moraleText"></span></div>
+            <div class="bar"><div id="moraleBar" class="fill morale"></div></div>
+          </div>
+          <div class="bar-block">
+            <div class="bar-label">Supplies: <span id="suppliesText"></span></div>
+            <div class="bar"><div id="suppliesBar" class="fill supplies"></div></div>
+          </div>
+          <div class="button-row">
+            <button id="raiseBannerBtn">Raise Banner</button>
+            <button id="forageBtn">Forage</button>
+            <button id="forcedMarchBtn">Forced March</button>
+          </div>
+          <p id="caravanStatus" class="tiny"></p>
+        </div>
+      </article>
+
+      <article class="card" data-panel="gemStore">
+        <div class="panel-title-row">
+          <h2>Gem Store</h2>
+          <button data-action="toggle-panel-pin" data-panel="gemStore" class="pin-panel-btn">Pin</button>
+        </div>
+        <p class="tiny">
+          Gems are the planned premium currency for a future app store release. For now they're
+          earned for free (Prestige, Zone Mastery) and spent on convenience — never on
+          exclusive power. See MONETIZATION-PLAN.md for the full design.
+        </p>
+        <div class="ui-group">
+          <span class="label">Spend Gems</span>
+          <div class="button-row">
+            <button id="gemRefillFocusBtn">Refill Focus Energy</button>
+            <button id="gemGuaranteedRecruitBtn">Guaranteed-Rare Recruit</button>
+          </div>
+          <p id="gemSpendStatus" class="tiny"></p>
+        </div>
+        <div class="ui-group">
+          <span class="label">Buy Gems (coming with app store release)</span>
+          <div class="button-row">
+            <button disabled title="Available when the app store release launches">Small Pack</button>
+            <button disabled title="Available when the app store release launches">Medium Pack</button>
+            <button disabled title="Available when the app store release launches">Large Pack</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-panel="prestige">
+        <div class="panel-title-row">
+          <h2>Prestige</h2>
+          <button data-action="toggle-panel-pin" data-panel="prestige" class="pin-panel-btn">Pin</button>
+        </div>
+        <div class="ui-group">
+          <div class="button-row">
+            <button id="prestigeBtn">Prestige</button>
+          </div>
+          <p id="prestigeGainText" class="tiny"></p>
+        </div>
+        <div class="ui-group">
+          <span class="label">Echo Essence Allocation</span>
+          <div class="mode-row">
+            <label class="inline checkbox-row">
+              <input type="radio" name="prestigeMode" id="prestigeAutoMode" />
+              <span>Auto Allocate</span>
+            </label>
+            <label class="inline checkbox-row">
+              <input type="radio" name="prestigeMode" id="prestigeManualMode" />
+              <span>Manual Allocate</span>
+            </label>
+          </div>
+          <p id="essenceBudgetText" class="tiny"></p>
+          <p id="autoEssencePreview" class="tiny"></p>
+          <div id="manualPrestigePanel" class="upgrade-list">
+            <button id="essenceAttackBtn"></button>
+            <button id="essenceDefenseBtn"></button>
+            <button id="essenceRegenBtn"></button>
+            <button id="essenceAbilityBtn"></button>
+            <button id="essenceRefundBtn">Refund all manual allocations</button>
+          </div>
+        </div>
+        <div class="ui-group">
+          <p class="tiny">
+            Prestige resets your run and grants permanent Echo Essence based on your highest wave.
+          </p>
+        </div>
+      </article>
+
+      <article class="card" data-panel="settings">
+        <div class="panel-title-row">
+          <h2>Settings & Profile</h2>
+          <button data-action="toggle-panel-pin" data-panel="settings" class="pin-panel-btn">Pin</button>
+        </div>
+        <div class="ui-group">
+          <label class="inline checkbox-row">
+            <input type="checkbox" id="autoEquipChk" />
+            <span>Auto-equip better Equipment from inventory</span>
+          </label>
+        </div>
+        <div class="ui-group profile-controls">
+          <span class="label">Player Profile</span>
+          <div class="profile-row">
+            <input id="profileInput" type="text" value="default" placeholder="profile name" />
+            <input id="profilePasswordInput" type="password" placeholder="password (for locked profiles)" />
+            <button id="switchProfileBtn">Load / Create Profile</button>
+          </div>
+          <p class="tiny">If the profile exists and is locked, enter its password. New profile passwords must be at least 4 characters.</p>
+        </div>
+        <div class="ui-group">
+          <span class="label">Save Transfer (Dev / Backup)</span>
+          <div class="button-row">
+            <button id="exportSaveBtn">Export Save</button>
+            <button id="importSaveBtn">Import Save</button>
+          </div>
+          <textarea id="saveTransfer" class="save-box" placeholder="Save code for sharing or backup"></textarea>
+        </div>
+      </article>
+
+      <article class="card" data-panel="upgrades">
+        <div class="panel-title-row">
+          <h2>Upgrades (Gold)</h2>
+          <button data-action="toggle-panel-pin" data-panel="upgrades" class="pin-panel-btn">Pin</button>
+        </div>
+        <p class="tiny" id="upgradesGoldStatus"></p>
+        <div class="upgrade-list">
+          <button id="buyAttackBtn"></button>
+          <button id="buyDefenseBtn"></button>
+          <button id="buyRegenBtn"></button>
+        </div>
+      </article>
+
+      <article class="card" data-panel="equipment">
+        <div class="panel-title-row">
+          <h2>Equipment</h2>
+          <button data-action="toggle-panel-pin" data-panel="equipment" class="pin-panel-btn">Pin</button>
+        </div>
+        <div class="equip-grid">
+          <div id="widget-anchor-equipWeapon" class="widget-anchor"></div>
+          <div class="sub-widget" data-widget="equipWeapon">
+            <div class="sub-widget-title-row">
+              <span class="label">Weapon</span>
+              <button data-action="toggle-widget-pin" data-widget="equipWeapon" class="pin-sub-btn">Pin</button>
+            </div>
+            <div id="weaponSlot" class="equip-slot"></div>
+            <button data-action="unequip" data-slot="weapon" class="unequip-btn" id="unequipWeaponBtn">Unequip</button>
+          </div>
+          <div id="widget-anchor-equipArmor" class="widget-anchor"></div>
+          <div class="sub-widget" data-widget="equipArmor">
+            <div class="sub-widget-title-row">
+              <span class="label">Armor</span>
+              <button data-action="toggle-widget-pin" data-widget="equipArmor" class="pin-sub-btn">Pin</button>
+            </div>
+            <div id="armorSlot" class="equip-slot"></div>
+            <button data-action="unequip" data-slot="armor" class="unequip-btn" id="unequipArmorBtn">Unequip</button>
+          </div>
+          <div id="widget-anchor-equipCharm" class="widget-anchor"></div>
+          <div class="sub-widget" data-widget="equipCharm">
+            <div class="sub-widget-title-row">
+              <span class="label">Charm</span>
+              <button data-action="toggle-widget-pin" data-widget="equipCharm" class="pin-sub-btn">Pin</button>
+            </div>
+            <div id="charmSlot" class="equip-slot"></div>
+            <button data-action="unequip" data-slot="charm" class="unequip-btn" id="unequipCharmBtn">Unequip</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-panel="party">
+        <div class="panel-title-row">
+          <h2>Party & Recruitment</h2>
+          <button data-action="toggle-panel-pin" data-panel="party" class="pin-panel-btn">Pin</button>
+        </div>
+        <div id="widget-anchor-partyRecruitment" class="widget-anchor"></div>
+        <div class="sub-widget" data-widget="partyRecruitment">
+          <div class="sub-widget-title-row">
+            <span class="label">Recruitment</span>
+            <button data-action="toggle-widget-pin" data-widget="partyRecruitment" class="pin-sub-btn">Pin</button>
+          </div>
+          <div class="button-row">
+            <button id="recruitBtn" data-count="1">Recruit x1</button>
+            <button id="recruitBtn10" data-count="10">Recruit x10</button>
+            <button id="recruitBtn100" data-count="100">Recruit x100</button>
+            <button id="recruitBtnAll" data-count="all">Recruit All</button>
+          </div>
+          <p class="tiny" id="recruitTokenStatus"></p>
+          <p class="tiny" id="recruitHint"></p>
+        </div>
+        <div id="widget-anchor-partyHeroes" class="widget-anchor"></div>
+        <div class="sub-widget" data-widget="partyHeroes">
+          <div class="sub-widget-title-row">
+            <span class="label">Heroes</span>
+            <button data-action="toggle-widget-pin" data-widget="partyHeroes" class="pin-sub-btn">Pin</button>
+          </div>
+          <div class="filter-row">
+            <label>Party Filter</label>
+            <div class="custom-select" id="partyRoleFilterWrap">
+              <button type="button" id="partyRoleFilterBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
+                <span id="partyRoleFilterBtnText">All Roles</span>
+                <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
+              </button>
+              <ul id="partyRoleFilterList" class="custom-select-list" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <p id="partyFilterStatus" class="tiny"></p>
+          <p class="tiny" id="heroShardsStatus"></p>
+          <div id="heroRoster" class="roster"></div>
+          <p class="tiny" id="slotUnlockPlan"></p>
+        </div>
+      </article>
+
+      <article class="card full" data-panel="inventory">
+        <div class="panel-title-row">
+          <h2>Inventory</h2>
+          <button data-action="toggle-panel-pin" data-panel="inventory" class="pin-panel-btn">Pin</button>
+        </div>
+        <div class="filter-row">
+          <label>Equipment Filter</label>
+          <div class="custom-select" id="inventorySlotFilterWrap">
+            <button type="button" id="inventorySlotFilterBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span id="inventorySlotFilterBtnText">All Slots</span>
+              <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <ul id="inventorySlotFilterList" class="custom-select-list" role="listbox" hidden></ul>
+          </div>
+        </div>
+        <div class="filter-row">
+          <label>Rarity Filter</label>
+          <div class="custom-select" id="inventoryRarityFilterWrap">
+            <button type="button" id="inventoryRarityFilterBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span id="inventoryRarityFilterBtnText">All Rarities</span>
+              <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <ul id="inventoryRarityFilterList" class="custom-select-list" role="listbox" hidden></ul>
+          </div>
+        </div>
+        <div class="filter-row">
+          <label>Sort</label>
+          <div class="custom-select" id="inventorySortOrderWrap">
+            <button type="button" id="inventorySortOrderBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span id="inventorySortOrderBtnText">Newest First</span>
+              <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <ul id="inventorySortOrderList" class="custom-select-list" role="listbox" hidden></ul>
+          </div>
+        </div>
+        <p id="inventoryFilterStatus" class="tiny"></p>
+        <div class="button-row">
+          <button id="useSelectedItemBtn">Use Selected</button>
+          <button id="sellSelectedItemBtn">Sell Selected</button>
+          <button id="clearSelectedItemBtn">Clear Selection</button>
+        </div>
+        <p id="selectedItemInfo" class="tiny">No item selected.</p>
+        <div id="inventoryList" class="inventory"></div>
+      </article>
+
+      <article class="card full" data-panel="combatLog">
+        <div class="panel-title-row">
+          <h2>Combat Log</h2>
+          <button data-action="toggle-panel-pin" data-panel="combatLog" class="pin-panel-btn">Pin</button>
+        </div>
+        <div id="log" class="log"></div>
+      </article>
+    </section>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
