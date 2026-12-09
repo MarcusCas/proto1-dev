@@ -1203,6 +1203,21 @@ function upgradeCost(kind, level) {
   return Math.floor(40 * Math.pow(1.42, level));
 }
 
+function projectUpgradeStats(state, kind) {
+  const projectedState = {
+    ...state,
+    upgrades: {
+      ...state.upgrades,
+      [kind]: (state.upgrades[kind] || 0) + 1
+    }
+  };
+  return calcStats(projectedState);
+}
+
+function signedFixed(value, digits = 1) {
+  return `${value >= 0 ? "+" : ""}${value.toFixed(digits)}`;
+}
+
 function createEnemy(state) {
   const zone = ZONES[state.zoneIndex];
   const enemyLevel = state.wave + state.zoneIndex * 12;
@@ -2688,10 +2703,68 @@ function render(state) {
   const atkLvl = state.upgrades.attack;
   const defLvl = state.upgrades.defense;
   const regLvl = state.upgrades.regen;
-  document.getElementById("upgradesGoldStatus").textContent = `Gold: ${fmt(state.gold)}`;
-  document.getElementById("buyAttackBtn").textContent = `Sharpen Arms Lv ${atkLvl} (${upgradeCost("attack", atkLvl)}g)`;
-  document.getElementById("buyDefenseBtn").textContent = `Fortify Guard Lv ${defLvl} (${upgradeCost("defense", defLvl)}g)`;
-  document.getElementById("buyRegenBtn").textContent = `Camp Recovery Lv ${regLvl} (${upgradeCost("regen", regLvl)}g)`;
+  const atkCost = upgradeCost("attack", atkLvl);
+  const defCost = upgradeCost("defense", defLvl);
+  const regCost = upgradeCost("regen", regLvl);
+  document.getElementById("upgradesGoldStatus").textContent = `Gold: ${fmt(state.gold)} | Pressure plan: spend now for tempo, or bank for bigger next-tier upgrades.`;
+  document.getElementById("buyAttackBtn").textContent = `Sharpen Arms Lv ${atkLvl} (${atkCost}g)`;
+  document.getElementById("buyDefenseBtn").textContent = `Fortify Guard Lv ${defLvl} (${defCost}g)`;
+  document.getElementById("buyRegenBtn").textContent = `Camp Recovery Lv ${regLvl} (${regCost}g)`;
+
+  const attackPreviewStats = projectUpgradeStats(state, "attack");
+  const defensePreviewStats = projectUpgradeStats(state, "defense");
+  const regenPreviewStats = projectUpgradeStats(state, "regen");
+  const upgradeRows = [
+    {
+      key: "attack",
+      label: "Sharpen Arms",
+      cost: atkCost,
+      affordable: state.gold >= atkCost,
+      deltaText: `${signedFixed(attackPreviewStats.dps - stats.dps, 1)} DPS`,
+      pctPerGold: stats.dps > 0 ? ((attackPreviewStats.dps - stats.dps) / stats.dps) / Math.max(1, atkCost) : 0
+    },
+    {
+      key: "defense",
+      label: "Fortify Guard",
+      cost: defCost,
+      affordable: state.gold >= defCost,
+      deltaText: `${signedFixed(defensePreviewStats.maxHp - stats.maxHp, 0)} HP`,
+      pctPerGold: stats.maxHp > 0 ? ((defensePreviewStats.maxHp - stats.maxHp) / stats.maxHp) / Math.max(1, defCost) : 0
+    },
+    {
+      key: "regen",
+      label: "Camp Recovery",
+      cost: regCost,
+      affordable: state.gold >= regCost,
+      deltaText: `${signedFixed(regenPreviewStats.regenPerSec - stats.regenPerSec, 2)} regen/s`,
+      pctPerGold: stats.regenPerSec > 0 ? ((regenPreviewStats.regenPerSec - stats.regenPerSec) / stats.regenPerSec) / Math.max(1, regCost) : 0
+    }
+  ];
+  const affordableRows = upgradeRows
+    .filter((row) => row.affordable)
+    .sort((a, b) => b.pctPerGold - a.pctPerGold);
+  const bestRow = affordableRows[0] || null;
+  const minUpgradeCost = Math.min(atkCost, defCost, regCost);
+  const hpRatio = Math.max(0, Math.min(1, state.partyHp / Math.max(1, stats.maxHp)));
+  const pressureHint = hpRatio < 0.4
+    ? "High pressure: stabilize with Guard/Recovery before greed."
+    : hpRatio < 0.75
+      ? "Mid pressure: mix survival and damage to avoid stalls."
+      : "Low pressure: push tempo with damage, then bank for bigger tiers.";
+  const recommendation = bestRow
+    ? `Best value now: ${bestRow.label} (${bestRow.deltaText}).`
+    : `Bank ${fmt(Math.max(0, minUpgradeCost - state.gold))}g to unlock your next upgrade decision.`;
+  document.getElementById("upgradeDecisionLens").innerHTML = `
+    <div class="decision-lens-summary">${pressureHint} ${recommendation}</div>
+    <div class="decision-lens-rows">
+      ${upgradeRows.map((row) => `
+        <div class="decision-lens-row ${row.affordable ? "can-afford" : ""}">
+          <span class="decision-lens-name">${row.label}</span>
+          <span class="decision-lens-meta">${row.deltaText} | ${row.cost}g${row.affordable ? " | ready" : ""}</span>
+        </div>
+      `).join("")}
+    </div>
+  `;
 
   document.getElementById("weaponSlot").innerHTML = equipText(state.equipment.weapon);
   document.getElementById("armorSlot").innerHTML = equipText(state.equipment.armor);

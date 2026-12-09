@@ -523,6 +523,53 @@ h2 {
   border-top: 2px solid rgba(201, 168, 106, 0.55);
 }
 
+.decision-lens {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid rgba(125, 108, 163, 0.7);
+  border-radius: 10px;
+  background: rgba(17, 13, 30, 0.72);
+  display: grid;
+  gap: 7px;
+}
+
+.decision-lens-summary {
+  color: #ebdcba;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.decision-lens-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.decision-lens-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(98, 82, 132, 0.72);
+  border-radius: 8px;
+  background: rgba(28, 22, 46, 0.6);
+}
+
+.decision-lens-row.can-afford {
+  border-color: rgba(111, 178, 149, 0.8);
+}
+
+.decision-lens-name {
+  color: #f0e2bf;
+  font-size: 0.86rem;
+}
+
+.decision-lens-meta {
+  text-align: right;
+  color: #cec1e5;
+  font-size: 0.8rem;
+}
+
 .stats-grid.two {
   grid-template-columns: repeat(2, 1fr);
 }
