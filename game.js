@@ -17,6 +17,11 @@ const FORAGE_MORALE_LOSS = 4;
 const FORCED_MARCH_MORALE_COST = 10;
 const FORCED_MARCH_TOKEN_GAIN = 1;
 const CARAVAN_COMMAND_COOLDOWN_SEC = 8;
+const RUN_STANCE_PROFILES = {
+  defensive: { key: "defensive", label: "Defensive", dpsMult: 0.9, regenMult: 1.18, mitigationBonus: 0.09, lootBonus: -0.02 },
+  balanced: { key: "balanced", label: "Balanced", dpsMult: 1, regenMult: 1, mitigationBonus: 0, lootBonus: 0 },
+  aggressive: { key: "aggressive", label: "Aggressive", dpsMult: 1.17, regenMult: 0.92, mitigationBonus: -0.07, lootBonus: 0.06 }
+};
 
 const ZONES = [
   { id: 0, name: "Crosswind Trail", hpMult: 1.0, dpsMult: 1.0, rewardMult: 1.0, unlockWave: 1 },
@@ -510,6 +515,7 @@ function baseState(profileName) {
     zoneMasteryGemsGranted: {},
     prestigeMode: "auto",
     totalPrestiges: 0,
+    runStance: "balanced",
     essenceSpend: { attack: 0, defense: 0, regen: 0, ability: 0 },
     totalKills: 0,
     manualClicks: 0,
@@ -571,6 +577,16 @@ function zoneProgressFraction(state, zoneIndex) {
 function allZonesProgressFraction(state) {
   const total = ZONES.reduce((sum, zone) => sum + zoneProgressFraction(state, zone.id), 0);
   return total / ZONES.length;
+}
+
+function stanceProfile(state) {
+  const key = String(state.runStance || "balanced");
+  return RUN_STANCE_PROFILES[key] || RUN_STANCE_PROFILES.balanced;
+}
+
+function normalizeRunStance(state) {
+  const key = String(state.runStance || "balanced");
+  if (!RUN_STANCE_PROFILES[key]) state.runStance = "balanced";
 }
 
 function masteredZoneCount(state) {
@@ -1120,13 +1136,14 @@ function calcStats(state) {
 
   const moralePct = Math.max(0, Math.min(1, (state.morale || 0) / CARAVAN_MORALE_MAX));
   const suppliesPct = Math.max(0, Math.min(1, (state.supplies || 0) / CARAVAN_SUPPLIES_MAX));
+  const stance = stanceProfile(state);
   const moraleDpsMult = 0.8 + moralePct * 0.35;
   const supplyRegenMult = 0.65 + suppliesPct * 0.35;
   const baseDps = (heroDps + state.upgrades.attack * 2.4 + equipAtk) * essenceAtk;
   const maxHp = (heroHp + 70 + state.upgrades.defense * 13 + equipHp) * essenceDef * (1 + ironWillHpPercent / 100);
   const baseRegenPerSec = heroRegen + 0.8 + state.upgrades.regen * 0.8 + equipRegen + regenBonus;
-  const dps = baseDps * moraleDpsMult;
-  const regenPerSec = baseRegenPerSec * supplyRegenMult;
+  const dps = baseDps * moraleDpsMult * stance.dpsMult;
+  const regenPerSec = baseRegenPerSec * supplyRegenMult * stance.regenMult;
   const partyPower = dps * 1.4 + maxHp * 0.08 + regenPerSec * 4.5;
 
   // --- Role identity mechanics ---
@@ -1135,7 +1152,7 @@ function calcStats(state) {
   // plus a flat bonus from any Bulwark ability on an Epic+ Vanguard. Capped
   // higher than the base-only cap so abilities can meaningfully push past it.
   const baseMitigation = vanguardCount > 0 ? 1 - Math.pow(0.88, vanguardCount) : 0;
-  const mitigation = Math.min(0.85, baseMitigation + bulwarkPercent / 100);
+  const mitigation = Math.min(0.9, Math.max(0, baseMitigation + bulwarkPercent / 100 + stance.mitigationBonus));
 
   // Mystics (healers) periodically channel a burst heal instead of just a
   // smoothed-in regen number, so healing reads as an actual healer action.
@@ -1162,6 +1179,9 @@ function calcStats(state) {
     regenPerSec,
     avgLevel,
     partyPower,
+    runStance: stance.key,
+    stanceLabel: stance.label,
+    stanceLootBonus: stance.lootBonus,
     moraleDpsMult,
     supplyRegenMult,
     party,
@@ -1343,6 +1363,7 @@ function tryDropLoot(state, enemy, quiet = false) {
   let chance = 0.18 + Math.min(0.29, state.wave * 0.0038) + Math.min(0.14, state.zoneIndex * 0.025);
   if (enemy.elite) chance += 0.35;
   if (enemy.objective) chance += 0.2;
+  chance += stanceProfile(state).lootBonus;
   // Fortune affix (equipped gear): a straightforward +loot drop chance,
   // not a rarity-odds change — keeps the carefully-tuned Uber/Godlike odds
   // (and the anti-pay-to-win guardrails in MONETIZATION-PLAN.md) untouched.
@@ -1846,6 +1867,7 @@ function normalizeSelections(state) {
   normalizePinnedWidgets(state);
   normalizePinnedDockOrder(state);
   normalizeFilterPrefs(state);
+  normalizeRunStance(state);
   ensureZoneAccess(state);
   clampCaravanStats(state);
   ensureZoneBestWaves(state);
@@ -2305,6 +2327,9 @@ function setupUi(stateRef) {
   document.getElementById("autoEquipChk").addEventListener("change", (e) => {
     stateRef.get().autoEquip = Boolean(e.target.checked);
   });
+  document.getElementById("stanceDefensiveBtn").addEventListener("click", () => { stateRef.get().runStance = "defensive"; });
+  document.getElementById("stanceBalancedBtn").addEventListener("click", () => { stateRef.get().runStance = "balanced"; });
+  document.getElementById("stanceAggressiveBtn").addEventListener("click", () => { stateRef.get().runStance = "aggressive"; });
   setupCustomSelect(
     "partyRoleFilter",
     [
@@ -2724,6 +2749,11 @@ function render(state) {
   if (state.supplies >= 80) caravanWarnings.push("Stocked supplies: sustain stays stable in long fights.");
   const cooldownText = commandCoolingDown ? `Commands recover in ${state.caravanCommandCooldown.toFixed(1)}s.` : "Commands ready.";
   document.getElementById("caravanStatus").textContent = `${cooldownText} Morale ${Math.round(stats.moraleDpsMult * 100)}% DPS | Supplies ${Math.round(stats.supplyRegenMult * 100)}% regen.${caravanWarnings.length ? ` ${caravanWarnings.join(" ")}` : ""}`;
+  document.getElementById("stanceDefensiveBtn").classList.toggle("active", state.runStance === "defensive");
+  document.getElementById("stanceBalancedBtn").classList.toggle("active", state.runStance === "balanced");
+  document.getElementById("stanceAggressiveBtn").classList.toggle("active", state.runStance === "aggressive");
+  document.getElementById("stanceStatus").textContent =
+    `${stats.stanceLabel}: ${Math.round(stanceProfile(state).dpsMult * 100)}% DPS, ${Math.round(stanceProfile(state).regenMult * 100)}% regen, ${Math.round(stanceProfile(state).lootBonus * 100)}% loot chance modifier.`;
 
   document.getElementById("gemRefillFocusBtn").textContent = `Refill Focus Energy (${FOCUS_REFILL_GEM_COST} gems)`;
   document.getElementById("gemRefillFocusBtn").disabled = state.gems < FOCUS_REFILL_GEM_COST || state.focusEnergy >= FOCUS_MAX;

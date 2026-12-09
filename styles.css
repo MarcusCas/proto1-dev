@@ -714,6 +714,12 @@ strong {
   flex-wrap: wrap;
 }
 
+.stance-row .stance-btn.active {
+  border-color: #9ee9ca;
+  background: linear-gradient(180deg, #446d60, #2d4d43);
+  color: #e7fff5;
+}
+
 button,
 select,
 input,
