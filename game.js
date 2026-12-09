@@ -411,18 +411,34 @@ function godlikeHeroChance(state) {
   return Math.min(0.0004, 0.00003 + state.essence * 0.000002);
 }
 
+function uberItemUnlocked(state) {
+  const highestWave = state.highestWave || 0;
+  const prestiges = state.totalPrestiges || 0;
+  const mastered = masteredZoneCount(state);
+  return highestWave >= 260 && prestiges >= 8 && mastered >= 4;
+}
+
+function godlikeItemUnlocked(state) {
+  const highestWave = state.highestWave || 0;
+  const prestiges = state.totalPrestiges || 0;
+  const mastered = masteredZoneCount(state);
+  return highestWave >= 420 && prestiges >= 16 && mastered >= 6;
+}
+
 function uberItemChance(state) {
-  const waveBonus = Math.min(0.0026, state.wave * 0.0000075);
-  const zoneBonus = Math.min(0.0014, state.zoneIndex * 0.00024);
-  const depthBonus = Math.min(0.0012, Math.floor((state.highestWave || 0) / 80) * 0.0002);
-  return 0.00018 + waveBonus + zoneBonus + depthBonus;
+  if (!uberItemUnlocked(state)) return 0;
+  const waveBonus = Math.min(0.00038, Math.max(0, (state.wave || 0) - 220) * 0.0000014);
+  const zoneBonus = Math.min(0.0002, Math.max(0, (state.zoneIndex || 0) - 3) * 0.00005);
+  const prestigeBonus = Math.min(0.00018, Math.max(0, (state.totalPrestiges || 0) - 8) * 0.00002);
+  return 0.00005 + waveBonus + zoneBonus + prestigeBonus;
 }
 
 function godlikeItemChance(state) {
-  const waveBonus = Math.min(0.00055, state.wave * 0.0000016);
-  const zoneBonus = Math.min(0.00048, state.zoneIndex * 0.000075);
-  const depthBonus = Math.min(0.00035, Math.floor((state.highestWave || 0) / 120) * 0.00006);
-  return 0.00003 + waveBonus + zoneBonus + depthBonus;
+  if (!godlikeItemUnlocked(state)) return 0;
+  const waveBonus = Math.min(0.000045, Math.max(0, (state.wave || 0) - 360) * 0.00000022);
+  const zoneBonus = Math.min(0.00002, Math.max(0, (state.zoneIndex || 0) - 5) * 0.000005);
+  const prestigeBonus = Math.min(0.00002, Math.max(0, (state.totalPrestiges || 0) - 16) * 0.0000028);
+  return 0.000005 + waveBonus + zoneBonus + prestigeBonus;
 }
 
 function buildHero(state, rarityOverride, options) {
@@ -1219,6 +1235,8 @@ function rarityForWave(state) {
   const wave = state.wave || 0;
   const zoneDepth = state.zoneIndex || 0;
   const boost = Math.min(34, Math.floor(wave / 7) + zoneDepth * 2 + Math.floor((state.highestWave || 0) / 90));
+  const allowUber = uberItemUnlocked(state);
+  const allowGodlike = godlikeItemUnlocked(state);
   const adjusted = ITEM_RARITIES.map((r) => {
     let w = r.weight;
     if (r.key === "common") w -= boost * 1.25;
@@ -1227,10 +1245,15 @@ function rarityForWave(state) {
     if (r.key === "epic") w += boost * 0.29;
     if (r.key === "legendary") w += boost * 0.17;
     if (r.key === "mythic") w += boost * 0.08;
-    if (r.key === "uber") w += boost * 0.025;
-    if (r.key === "godlike") w += boost * 0.003;
+    if (r.key === "uber") {
+      w = allowUber ? Math.min(0.012, 0.0012 + Math.max(0, wave - 240) * 0.000012) : 0;
+    }
+    if (r.key === "godlike") {
+      w = allowGodlike ? Math.min(0.0012, 0.00005 + Math.max(0, wave - 400) * 0.0000012) : 0;
+    }
     const minWeight = r.key === "godlike" ? 0.00001 : r.key === "uber" ? 0.0001 : 0.08;
-    return { ...r, weight: Math.max(minWeight, w) };
+    const weighted = Math.max(minWeight, w);
+    return { ...r, weight: r.key === "uber" || r.key === "godlike" ? w : weighted };
   });
   return weightedPick(adjusted, (r) => r.weight);
 }
