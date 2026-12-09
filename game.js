@@ -274,7 +274,7 @@ const ENEMY_TYPES = ["Raider", "Howler", "Skulker", "Warden", "Brute", "Stalker"
 const ITEM_PREFIXES = ["Storm", "Warden", "Moon", "Deep", "Rune", "Silent", "Ember", "Night"];
 const ITEM_SUFFIXES = ["forged", "bound", "touched", "etched", "warded", "blessed", "carved"];
 const HERO_NAMES = ["Kael", "Liora", "Bram", "Nyra", "Toren", "Iria", "Voss", "Mira", "Dagen", "Rhea", "Soren", "Tala"];
-const PINNABLE_PANELS = ["battlefield", "runControls", "gemStore", "prestige", "settings", "upgrades", "equipment", "party", "inventory", "combatLog"];
+const PINNABLE_PANELS = ["battlefield", "runControls", "gemStore", "prestige", "settings", "upgrades", "equipment", "recruitment", "party", "inventory", "combatLog"];
 const PINNABLE_WIDGETS = [
   "equipWeapon",
   "equipArmor",
@@ -524,6 +524,7 @@ function baseState(profileName) {
     selectedInventoryItemId: null,
     heroes: [],
     partyRoleFilter: "all",
+    partyQualityFilter: "all",
     selectedHeroIds: [],
     pinnedPanels: [],
     pinnedWidgets: [],
@@ -830,10 +831,12 @@ function heroRoleType(hero) {
 
 function normalizeFilterPrefs(state) {
   const validPartyFilters = new Set(["all", "tank", "healer", "dps"]);
+  const validPartyQualityFilters = new Set(["all", ...HERO_RARITIES.map((r) => r.key)]);
   const validItemFilters = new Set(["all", "weapon", "armor", "charm"]);
   const validRarityFilters = new Set(["all", ...ITEM_RARITIES.map((r) => r.key)]);
   const validSortOrders = new Set(["newest", "oldest"]);
   if (!validPartyFilters.has(state.partyRoleFilter)) state.partyRoleFilter = "all";
+  if (!validPartyQualityFilters.has(state.partyQualityFilter)) state.partyQualityFilter = "all";
   if (!validItemFilters.has(state.inventorySlotFilter)) state.inventorySlotFilter = "all";
   if (!validRarityFilters.has(state.inventoryRarityFilter)) state.inventoryRarityFilter = "all";
   if (!validSortOrders.has(state.inventorySortOrder)) state.inventorySortOrder = "newest";
@@ -2243,6 +2246,16 @@ function setupUi(stateRef) {
     }
   );
   setupCustomSelect(
+    "partyQualityFilter",
+    [{ value: "all", label: "All Qualities" }].concat(
+      HERO_RARITIES.map((rarity) => ({ value: rarity.key, label: rarity.name }))
+    ),
+    stateRef.get().partyQualityFilter || "all",
+    (value) => {
+      stateRef.get().partyQualityFilter = value;
+    }
+  );
+  setupCustomSelect(
     "inventorySlotFilter",
     [
       { value: "all", label: "All Slots" },
@@ -2616,6 +2629,7 @@ function render(state) {
   });
   document.getElementById("autoEquipChk").checked = state.autoEquip;
   syncCustomSelect("partyRoleFilter", state.partyRoleFilter);
+  syncCustomSelect("partyQualityFilter", state.partyQualityFilter);
   syncCustomSelect("inventorySlotFilter", state.inventorySlotFilter);
   syncCustomSelect("inventoryRarityFilter", state.inventoryRarityFilter);
   syncCustomSelect("inventorySortOrder", state.inventorySortOrder);
@@ -2748,12 +2762,17 @@ function render(state) {
     healer: "Mystics",
     dps: "Strikers"
   };
+  const qualityLabelMap = Object.fromEntries(
+    [["all", "All Qualities"], ...HERO_RARITIES.map((r) => [r.key, r.name])]
+  );
   const visibleHeroes = [...state.heroes]
     .sort(compareHeroesByQuality)
-    .filter((hero) => state.partyRoleFilter === "all" || heroRoleType(hero) === state.partyRoleFilter);
-  const matchedCount = state.heroes.filter((hero) => state.partyRoleFilter === "all" || heroRoleType(hero) === state.partyRoleFilter).length;
+    .filter((hero) => (state.partyRoleFilter === "all" || heroRoleType(hero) === state.partyRoleFilter)
+      && (state.partyQualityFilter === "all" || hero.rarity === state.partyQualityFilter));
   document.getElementById("partyFilterStatus").textContent =
-    `${roleLabelMap[state.partyRoleFilter]}: ${visibleHeroes.length} shown (${state.heroes.length} total)`;
+    state.partyQualityFilter === "all"
+      ? `${roleLabelMap[state.partyRoleFilter]}: ${visibleHeroes.length} shown (${state.heroes.length} total)`
+      : `${roleLabelMap[state.partyRoleFilter]} / ${qualityLabelMap[state.partyQualityFilter]}: ${visibleHeroes.length} shown (${state.heroes.length} total)`;
   document.getElementById("heroShardsStatus").textContent = `Hero Shards: ${state.heroShards} (spend on Ascend below)`;
   const rosterHtml = visibleHeroes
     .map((hero) => {

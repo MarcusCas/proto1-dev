@@ -1030,28 +1030,31 @@ textarea:focus {
   box-shadow: 0 0 0 2px rgba(201, 168, 106, 0.22);
 }
 
-/* Compact, scan-first sizing for Party & Recruitment so the panel stays
+/* Compact, scan-first sizing for Party/Recruitment so the panels stay
    playable without oversized text/buttons dominating the viewport. */
-[data-panel="party"] h2 {
+[data-panel="party"] h2,
+[data-panel="recruitment"] h2 {
   font-size: 1.2rem;
 }
 
-[data-panel="party"] .label {
+[data-panel="party"] .label,
+[data-panel="recruitment"] .label {
   font-size: 0.74rem;
 }
 
-[data-panel="party"] .sub-widget {
+[data-panel="party"] .sub-widget,
+[data-panel="recruitment"] .sub-widget {
   padding: 7px;
 }
 
-[data-panel="party"] [data-widget="partyRecruitment"] .button-row {
+[data-panel="recruitment"] .button-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin-bottom: 8px;
 }
 
-[data-panel="party"] [data-widget="partyRecruitment"] .button-row button {
+[data-panel="recruitment"] .button-row button {
   font-size: 0.8rem;
   padding: 7px 8px;
 }

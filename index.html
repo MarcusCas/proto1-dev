@@ -293,15 +293,15 @@
         </div>
       </article>
 
-      <article class="card" data-panel="party">
+      <article class="card" data-panel="recruitment">
         <div class="panel-title-row">
-          <h2>Party & Recruitment</h2>
-          <button data-action="toggle-panel-pin" data-panel="party" class="pin-panel-btn">Pin</button>
+          <h2>Recruitment</h2>
+          <button data-action="toggle-panel-pin" data-panel="recruitment" class="pin-panel-btn">Pin</button>
         </div>
         <div id="widget-anchor-partyRecruitment" class="widget-anchor"></div>
         <div class="sub-widget" data-widget="partyRecruitment">
           <div class="sub-widget-title-row">
-            <span class="label">Recruitment</span>
+            <span class="label">Recruitment Controls</span>
             <button data-action="toggle-widget-pin" data-widget="partyRecruitment" class="pin-sub-btn">Pin</button>
           </div>
           <div class="button-row">
@@ -313,6 +313,13 @@
           <p class="tiny" id="recruitTokenStatus"></p>
           <p class="tiny" id="recruitHint"></p>
         </div>
+      </article>
+
+      <article class="card" data-panel="party">
+        <div class="panel-title-row">
+          <h2>Party</h2>
+          <button data-action="toggle-panel-pin" data-panel="party" class="pin-panel-btn">Pin</button>
+        </div>
         <div id="widget-anchor-partyHeroes" class="widget-anchor"></div>
         <div class="sub-widget" data-widget="partyHeroes">
           <div class="sub-widget-title-row">
@@ -320,13 +327,23 @@
             <button data-action="toggle-widget-pin" data-widget="partyHeroes" class="pin-sub-btn">Pin</button>
           </div>
           <div class="filter-row">
-            <label>Party Filter</label>
+            <label>Class</label>
             <div class="custom-select" id="partyRoleFilterWrap">
               <button type="button" id="partyRoleFilterBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
                 <span id="partyRoleFilterBtnText">All Roles</span>
                 <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
               </button>
               <ul id="partyRoleFilterList" class="custom-select-list" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <div class="filter-row">
+            <label>Quality</label>
+            <div class="custom-select" id="partyQualityFilterWrap">
+              <button type="button" id="partyQualityFilterBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
+                <span id="partyQualityFilterBtnText">All Qualities</span>
+                <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
+              </button>
+              <ul id="partyQualityFilterList" class="custom-select-list" role="listbox" hidden></ul>
             </div>
           </div>
           <p id="partyFilterStatus" class="tiny"></p>
