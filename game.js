@@ -8,15 +8,6 @@ const FOCUS_MAX = 100;
 const FOCUS_REGEN_PER_SEC = 9;
 const FOCUS_STRIKE_COST = 20;
 const ZONE_MASTERY_WAVE = 50;
-const CARAVAN_MORALE_MAX = 100;
-const CARAVAN_SUPPLIES_MAX = 100;
-const RAISE_BANNER_GOLD_COST = 75;
-const RAISE_BANNER_MORALE_GAIN = 14;
-const FORAGE_SUPPLIES_GAIN = 14;
-const FORAGE_MORALE_LOSS = 4;
-const FORCED_MARCH_MORALE_COST = 10;
-const FORCED_MARCH_TOKEN_GAIN = 1;
-const CARAVAN_COMMAND_COOLDOWN_SEC = 8;
 const RUN_STANCE_PROFILES = {
   defensive: { key: "defensive", label: "Defensive", dpsMult: 0.9, regenMult: 1.18, mitigationBonus: 0.09, lootBonus: -0.02 },
   balanced: { key: "balanced", label: "Balanced", dpsMult: 1, regenMult: 1, mitigationBonus: 0, lootBonus: 0 },
@@ -309,8 +300,6 @@ const PINNABLE_METRICS = [
   { key: "recruitTokens", label: "Recruit Tokens", category: "resources" },
   { key: "recruitment", label: "Recruitment", category: "resources" },
   { key: "heroShards", label: "Hero Shards", category: "resources" },
-  { key: "morale", label: "Morale", category: "resources" },
-  { key: "supplies", label: "Supplies", category: "resources" },
   { key: "inventoryCount", label: "Inventory", category: "resources" },
   { key: "partyPower", label: "Party Power", category: "combat" },
   { key: "dps", label: "DPS", category: "combat" },
@@ -521,9 +510,6 @@ function baseState(profileName) {
     manualClicks: 0,
     clickCombo: 0,
     focusEnergy: FOCUS_MAX,
-    morale: 72,
-    supplies: 68,
-    caravanCommandCooldown: 0,
     lastManualClickAt: 0,
     healPulseTimer: 0,
     critPulseTimer: 0,
@@ -709,8 +695,6 @@ function metricValue(key, state, stats, enemy) {
   if (key === "recruitTokens") return String(state.recruitTokens);
   if (key === "recruitment") return state.recruitTokens >= recruitCost(state) ? `Ready (${state.recruitTokens}/${recruitCost(state)})` : `Need ${recruitCost(state) - state.recruitTokens}`;
   if (key === "heroShards") return String(state.heroShards);
-  if (key === "morale") return `${Math.round(state.morale)} / ${CARAVAN_MORALE_MAX}`;
-  if (key === "supplies") return `${Math.round(state.supplies)} / ${CARAVAN_SUPPLIES_MAX}`;
   if (key === "inventoryCount") return String(state.inventory.length);
   if (key === "partyPower") return fmt(stats.partyPower);
   if (key === "dps") return stats.dps.toFixed(1);
@@ -1134,16 +1118,12 @@ function calcStats(state) {
   const abilityPower = 1 + (manual ? abilityPoints * 0.07 : abilityPoints * 0.03);
   const focusRegenBonus = manual ? abilityPoints * 0.14 : abilityPoints * 0.05;
 
-  const moralePct = Math.max(0, Math.min(1, (state.morale || 0) / CARAVAN_MORALE_MAX));
-  const suppliesPct = Math.max(0, Math.min(1, (state.supplies || 0) / CARAVAN_SUPPLIES_MAX));
   const stance = stanceProfile(state);
-  const moraleDpsMult = 0.8 + moralePct * 0.35;
-  const supplyRegenMult = 0.65 + suppliesPct * 0.35;
   const baseDps = (heroDps + state.upgrades.attack * 2.4 + equipAtk) * essenceAtk;
   const maxHp = (heroHp + 70 + state.upgrades.defense * 13 + equipHp) * essenceDef * (1 + ironWillHpPercent / 100);
   const baseRegenPerSec = heroRegen + 0.8 + state.upgrades.regen * 0.8 + equipRegen + regenBonus;
-  const dps = baseDps * moraleDpsMult * stance.dpsMult;
-  const regenPerSec = baseRegenPerSec * supplyRegenMult * stance.regenMult;
+  const dps = baseDps * stance.dpsMult;
+  const regenPerSec = baseRegenPerSec * stance.regenMult;
   const partyPower = dps * 1.4 + maxHp * 0.08 + regenPerSec * 4.5;
 
   // --- Role identity mechanics ---
@@ -1182,8 +1162,6 @@ function calcStats(state) {
     runStance: stance.key,
     stanceLabel: stance.label,
     stanceLootBonus: stance.lootBonus,
-    moraleDpsMult,
-    supplyRegenMult,
     party,
     abilityPower,
     focusRegenBonus,
@@ -1419,9 +1397,6 @@ function awardEnemyDefeat(state, enemy, quiet = false) {
   state.gold += Math.floor(enemy.rewardGold);
   gainHeroXp(state, Math.floor(enemy.rewardXp), quiet);
   state.totalKills += 1;
-  state.morale += enemy.elite ? 1.5 : 0.25;
-  state.supplies += enemy.elite ? 2 : 0.3;
-  clampCaravanStats(state);
   state.wave += 1;
   // Guardian Angel / Aegis Core (see calcStats) only saves the party once
   // PER WAVE — refresh that guard every time a new wave begins.
@@ -1441,10 +1416,6 @@ function awardEnemyDefeat(state, enemy, quiet = false) {
 }
 
 function simulateTick(state, dt, quiet = false) {
-  clampCaravanStats(state);
-  if (state.caravanCommandCooldown > 0) {
-    state.caravanCommandCooldown = Math.max(0, state.caravanCommandCooldown - dt);
-  }
   const stats = calcStats(state);
   if (state.partyHp <= 0 || state.partyHp > stats.maxHp) {
     state.partyHp = stats.maxHp;
@@ -1456,16 +1427,7 @@ function simulateTick(state, dt, quiet = false) {
 
   if (!state.running) {
     state.partyHp = Math.min(stats.maxHp, state.partyHp + stats.regenPerSec * dt);
-    state.morale = Math.min(CARAVAN_MORALE_MAX, state.morale + 0.18 * dt);
-    state.supplies = Math.min(CARAVAN_SUPPLIES_MAX, state.supplies + 0.09 * dt);
     return;
-  }
-
-  state.supplies = Math.max(0, state.supplies - (0.18 + state.zoneIndex * 0.03) * dt);
-  if (state.supplies < 25) {
-    state.morale = Math.max(0, state.morale - (0.28 + (25 - state.supplies) * 0.01) * dt);
-  } else if (state.supplies > 70) {
-    state.morale = Math.min(CARAVAN_MORALE_MAX, state.morale + 0.06 * dt);
   }
 
   if (!state.currentEnemy) {
@@ -1727,68 +1689,6 @@ function estimateAffordableRecruits(state) {
   return count;
 }
 
-function clampCaravanStats(state) {
-  state.morale = Math.max(0, Math.min(CARAVAN_MORALE_MAX, Number(state.morale) || 0));
-  state.supplies = Math.max(0, Math.min(CARAVAN_SUPPLIES_MAX, Number(state.supplies) || 0));
-  state.caravanCommandCooldown = Math.max(0, Number(state.caravanCommandCooldown) || 0);
-}
-
-function raiseBannerMorale(state) {
-  if (state.caravanCommandCooldown > 0) {
-    log(state, `Caravan commands recover in ${state.caravanCommandCooldown.toFixed(1)}s.`);
-    return;
-  }
-  if (state.gold < RAISE_BANNER_GOLD_COST) {
-    log(state, `Need ${RAISE_BANNER_GOLD_COST}g to raise the war banner.`);
-    return;
-  }
-  state.gold -= RAISE_BANNER_GOLD_COST;
-  state.morale += RAISE_BANNER_MORALE_GAIN;
-  state.caravanCommandCooldown = CARAVAN_COMMAND_COOLDOWN_SEC;
-  clampCaravanStats(state);
-  log(state, `War banner raised: +${RAISE_BANNER_MORALE_GAIN} morale for the caravan.`);
-}
-
-function forageSupplies(state) {
-  if (state.caravanCommandCooldown > 0) {
-    log(state, `Caravan commands recover in ${state.caravanCommandCooldown.toFixed(1)}s.`);
-    return;
-  }
-  state.supplies += FORAGE_SUPPLIES_GAIN;
-  state.morale -= FORAGE_MORALE_LOSS;
-  state.caravanCommandCooldown = CARAVAN_COMMAND_COOLDOWN_SEC;
-  clampCaravanStats(state);
-  log(state, `Forage party returned: +${FORAGE_SUPPLIES_GAIN} supplies, -${FORAGE_MORALE_LOSS} morale.`);
-}
-
-function forcedMarch(state) {
-  if (state.caravanCommandCooldown > 0) {
-    log(state, `Caravan commands recover in ${state.caravanCommandCooldown.toFixed(1)}s.`);
-    return;
-  }
-  if ((state.morale || 0) < FORCED_MARCH_MORALE_COST) {
-    log(state, `Need ${FORCED_MARCH_MORALE_COST} morale for a forced march.`);
-    return;
-  }
-  state.morale -= FORCED_MARCH_MORALE_COST;
-  state.recruitTokens += FORCED_MARCH_TOKEN_GAIN;
-  const surgeGold = Math.max(8, Math.floor(4 + state.wave * 0.35));
-  state.gold += surgeGold;
-  state.focusEnergy = Math.min(FOCUS_MAX, state.focusEnergy + 18);
-  if (state.currentEnemy) {
-    const enemy = state.currentEnemy;
-    const crushDamage = enemy.maxHp * 0.18;
-    enemy.hp -= crushDamage;
-    log(state, `Forced march hits hard: ${Math.floor(crushDamage)} damage dealt by the advance.`);
-    if (enemy.hp <= 0) {
-      awardEnemyDefeat(state, enemy);
-    }
-  }
-  state.caravanCommandCooldown = CARAVAN_COMMAND_COOLDOWN_SEC;
-  clampCaravanStats(state);
-  log(state, `Forced march complete: -${FORCED_MARCH_MORALE_COST} morale, +${FORCED_MARCH_TOKEN_GAIN} token, +${surgeGold}g.`);
-}
-
 function recruitOne(state, quiet) {
   const cost = recruitCost(state);
   if (state.recruitTokens < cost) return null;
@@ -1869,7 +1769,6 @@ function normalizeSelections(state) {
   normalizeFilterPrefs(state);
   normalizeRunStance(state);
   ensureZoneAccess(state);
-  clampCaravanStats(state);
   ensureZoneBestWaves(state);
   ensureHeroSnapshots(state);
   checkZoneMasteryGemRewards(state);
@@ -2410,9 +2309,6 @@ function setupUi(stateRef) {
   document.getElementById("recruitBtn100").addEventListener("click", () => recruitMultiple(stateRef.get(), 100));
   document.getElementById("recruitBtnAll").addEventListener("click", () => recruitMultiple(stateRef.get(), "all"));
   document.getElementById("activeStrikeBtn").addEventListener("click", () => manualStrike(stateRef.get()));
-  document.getElementById("raiseBannerBtn").addEventListener("click", () => raiseBannerMorale(stateRef.get()));
-  document.getElementById("forageBtn").addEventListener("click", () => forageSupplies(stateRef.get()));
-  document.getElementById("forcedMarchBtn").addEventListener("click", () => forcedMarch(stateRef.get()));
   document.getElementById("gemRefillFocusBtn").addEventListener("click", () => refillFocusWithGems(stateRef.get()));
   document.getElementById("gemGuaranteedRecruitBtn").addEventListener("click", () => recruitGuaranteedRare(stateRef.get()));
   document.getElementById("useSelectedItemBtn").addEventListener("click", () => {
@@ -2700,10 +2596,6 @@ function render(state) {
   document.getElementById("enemyHpBar").style.width = `${Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100))}%`;
   document.getElementById("focusText").textContent = `${Math.floor(state.focusEnergy)} / ${FOCUS_MAX}`;
   document.getElementById("focusBar").style.width = `${Math.max(0, Math.min(100, (state.focusEnergy / FOCUS_MAX) * 100))}%`;
-  document.getElementById("moraleText").textContent = `${Math.round(state.morale)} / ${CARAVAN_MORALE_MAX}`;
-  document.getElementById("suppliesText").textContent = `${Math.round(state.supplies)} / ${CARAVAN_SUPPLIES_MAX}`;
-  document.getElementById("moraleBar").style.width = `${Math.max(0, Math.min(100, (state.morale / CARAVAN_MORALE_MAX) * 100))}%`;
-  document.getElementById("suppliesBar").style.width = `${Math.max(0, Math.min(100, (state.supplies / CARAVAN_SUPPLIES_MAX) * 100))}%`;
 
   const zoneBtnTextEl = document.getElementById("zoneSelectBtnText");
   if (zoneBtnTextEl) {
@@ -2735,20 +2627,6 @@ function render(state) {
   document.getElementById("prestigeGainText").textContent = `Current prestige reward: +${prestigeGain(state)} Echo Essence`;
   document.getElementById("activeStrikeBtn").textContent = `Rally Strike (${FOCUS_STRIKE_COST} focus)`;
   document.getElementById("activeStrikeBtn").disabled = !state.running || state.focusEnergy < FOCUS_STRIKE_COST;
-  document.getElementById("raiseBannerBtn").textContent = `Raise Banner (${RAISE_BANNER_GOLD_COST}g)`;
-  document.getElementById("forageBtn").textContent = `Forage (+${FORAGE_SUPPLIES_GAIN} supplies)`;
-  document.getElementById("forcedMarchBtn").textContent = `Forced March (-${FORCED_MARCH_MORALE_COST} morale)`;
-  const commandCoolingDown = state.caravanCommandCooldown > 0;
-  document.getElementById("raiseBannerBtn").disabled = commandCoolingDown || state.gold < RAISE_BANNER_GOLD_COST;
-  document.getElementById("forageBtn").disabled = commandCoolingDown;
-  document.getElementById("forcedMarchBtn").disabled = commandCoolingDown || state.morale < FORCED_MARCH_MORALE_COST;
-  const caravanWarnings = [];
-  if (state.morale < 30) caravanWarnings.push("Low morale: party damage drops and risk rises.");
-  if (state.supplies < 25) caravanWarnings.push("Low supplies: morale decays and recovery slows.");
-  if (state.morale >= 80) caravanWarnings.push("High morale: party damage is strongly boosted.");
-  if (state.supplies >= 80) caravanWarnings.push("Stocked supplies: sustain stays stable in long fights.");
-  const cooldownText = commandCoolingDown ? `Commands recover in ${state.caravanCommandCooldown.toFixed(1)}s.` : "Commands ready.";
-  document.getElementById("caravanStatus").textContent = `${cooldownText} Morale ${Math.round(stats.moraleDpsMult * 100)}% DPS | Supplies ${Math.round(stats.supplyRegenMult * 100)}% regen.${caravanWarnings.length ? ` ${caravanWarnings.join(" ")}` : ""}`;
   document.getElementById("stanceDefensiveBtn").classList.toggle("active", state.runStance === "defensive");
   document.getElementById("stanceBalancedBtn").classList.toggle("active", state.runStance === "balanced");
   document.getElementById("stanceAggressiveBtn").classList.toggle("active", state.runStance === "aggressive");

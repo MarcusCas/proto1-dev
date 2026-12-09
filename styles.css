@@ -684,24 +684,6 @@ strong {
     linear-gradient(90deg, #5f588f, #a58ac2);
 }
 
-.fill.morale {
-  background:
-    linear-gradient(90deg, rgba(29, 22, 38, 0.2), rgba(29, 22, 38, 0)),
-    linear-gradient(90deg, #7a4b39, #c18a61);
-}
-
-.fill.supplies {
-  background:
-    linear-gradient(90deg, rgba(29, 22, 38, 0.2), rgba(29, 22, 38, 0)),
-    linear-gradient(90deg, #4a6b45, #8fbb72);
-}
-
-.caravan-command {
-  border-top: 1px solid rgba(201, 168, 106, 0.28);
-  margin-top: 10px;
-  padding-top: 10px;
-}
-
 .tiny {
   color: var(--muted);
   font-size: 0.9rem;
