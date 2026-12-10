@@ -1263,6 +1263,12 @@ function signedPercentFromMultiplier(multiplier) {
   return `${delta >= 0 ? "+" : ""}${Math.round(delta)}%`;
 }
 
+function heroRoleGlyph(hero) {
+  if (hero.roleKey === "vanguard") return "V";
+  if (hero.roleKey === "mystic") return "M";
+  return "S";
+}
+
 function formatSecondsCompact(seconds) {
   if (!Number.isFinite(seconds)) return "stable";
   if (seconds >= 60) {
@@ -2702,6 +2708,21 @@ function render(state) {
   const zoneEnemySketch = document.getElementById("zoneEnemySketch");
   if (zoneEnemySketch) {
     zoneEnemySketch.className = `enemy-sketch ${enemySketchClass(enemy)}`;
+  }
+  const zoneFightEnemySketch = document.getElementById("zoneFightEnemySketch");
+  if (zoneFightEnemySketch) {
+    zoneFightEnemySketch.className = `enemy-sketch ${enemySketchClass(enemy)}`;
+    zoneFightEnemySketch.title = enemy.name;
+  }
+  const zoneFightLane = document.getElementById("zoneFightLane");
+  if (zoneFightLane) zoneFightLane.classList.toggle("running", state.running);
+  const zoneFightParty = document.getElementById("zoneFightParty");
+  if (zoneFightParty) {
+    const partyFighters = stats.party.slice(0, activePartySlots(state))
+      .map((hero) =>
+        `<div class="fight-hero role-${hero.roleKey}" title="${hero.rarityName} ${hero.roleName} ${hero.name}">${heroRoleGlyph(hero)}</div>`
+      ).join("");
+    zoneFightParty.innerHTML = partyFighters || "<div class='tiny'>No party</div>";
   }
   document.getElementById("wave").textContent = String(state.wave);
   document.getElementById("highestWave").textContent = String(state.highestWave);
