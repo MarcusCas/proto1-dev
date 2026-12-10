@@ -2643,6 +2643,15 @@ function render(state) {
   document.getElementById("currentZoneProgressTitle").textContent = `${currentZone.name} Progress`;
   document.getElementById("currentZoneProgressText").textContent = `${Math.min(currentBest, ZONE_MASTERY_WAVE)} / ${ZONE_MASTERY_WAVE}`;
   document.getElementById("currentZoneProgressFill").style.width = `${Math.round(currentFraction * 100)}%`;
+  const journeyPct = Math.round(currentFraction * 100);
+  const journeyMarker = document.getElementById("zoneJourneyMarker");
+  if (journeyMarker && journeyMarker.parentElement) {
+    const inset = 10;
+    const travel = Math.max(0, journeyMarker.parentElement.clientWidth - inset * 2);
+    journeyMarker.style.left = `${inset + travel * (journeyPct / 100)}px`;
+  }
+  const journeyText = document.getElementById("zoneJourneyProgressText");
+  if (journeyText) journeyText.textContent = `${journeyPct}%`;
   document.getElementById("allZonesProgressText").textContent = `${Math.round(allFraction * 100)}% (${masteredZones}/${ZONES.length} mastered)`;
   document.getElementById("allZonesProgressFill").style.width = `${Math.round(allFraction * 100)}%`;
   document.getElementById("zoneMasteryRow").innerHTML = ZONES.map((zone) => {
