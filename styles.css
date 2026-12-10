@@ -770,6 +770,42 @@ strong {
   color: #e7fff5;
 }
 
+.stance-tradeoff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.stance-card {
+  border: 1px solid rgba(98, 82, 132, 0.72);
+  border-radius: 9px;
+  background: rgba(26, 21, 46, 0.62);
+  padding: 7px 8px;
+}
+
+.stance-card.active {
+  border-color: rgba(126, 224, 195, 0.9);
+  box-shadow: 0 0 0 1px rgba(126, 224, 195, 0.26);
+}
+
+.stance-card-name {
+  color: #f0e2bf;
+  font-size: 0.78rem;
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+
+.stance-card-lines {
+  color: #cdc2df;
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+.stance-card-lines strong {
+  font-size: 0.74rem;
+}
+
 button,
 select,
 input,

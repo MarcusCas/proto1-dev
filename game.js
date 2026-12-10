@@ -1218,6 +1218,11 @@ function signedFixed(value, digits = 1) {
   return `${value >= 0 ? "+" : ""}${value.toFixed(digits)}`;
 }
 
+function signedPercentFromMultiplier(multiplier) {
+  const delta = (multiplier - 1) * 100;
+  return `${delta >= 0 ? "+" : ""}${Math.round(delta)}%`;
+}
+
 function formatSecondsCompact(seconds) {
   if (!Number.isFinite(seconds)) return "stable";
   if (seconds >= 60) {
@@ -2743,8 +2748,20 @@ function render(state) {
   document.getElementById("stanceDefensiveBtn").classList.toggle("active", state.runStance === "defensive");
   document.getElementById("stanceBalancedBtn").classList.toggle("active", state.runStance === "balanced");
   document.getElementById("stanceAggressiveBtn").classList.toggle("active", state.runStance === "aggressive");
+  const stanceRows = Object.values(RUN_STANCE_PROFILES).map((stance) => {
+    const mitigationText = `${stance.mitigationBonus >= 0 ? "+" : ""}${Math.round(stance.mitigationBonus * 100)}%`;
+    return `<div class="stance-card ${state.runStance === stance.key ? "active" : ""}">
+      <div class="stance-card-name">${stance.label}</div>
+      <div class="stance-card-lines">
+        <div>DPS <strong>${signedPercentFromMultiplier(stance.dpsMult)}</strong></div>
+        <div>Regen <strong>${signedPercentFromMultiplier(stance.regenMult)}</strong></div>
+        <div>Loot <strong>${Math.round(stance.lootBonus * 100) >= 0 ? "+" : ""}${Math.round(stance.lootBonus * 100)}%</strong> | Mitigation <strong>${mitigationText}</strong></div>
+      </div>
+    </div>`;
+  }).join("");
+  document.getElementById("stanceTradeoffGrid").innerHTML = stanceRows;
   document.getElementById("stanceStatus").textContent =
-    `${stats.stanceLabel}: ${Math.round(stanceProfile(state).dpsMult * 100)}% DPS, ${Math.round(stanceProfile(state).regenMult * 100)}% regen, ${Math.round(stanceProfile(state).lootBonus * 100)}% loot chance modifier.`;
+    `${stats.stanceLabel}: pressure-vs-reward tradeoff active (${signedPercentFromMultiplier(stanceProfile(state).dpsMult)} DPS, ${signedPercentFromMultiplier(stanceProfile(state).regenMult)} regen, ${Math.round(stanceProfile(state).lootBonus * 100) >= 0 ? "+" : ""}${Math.round(stanceProfile(state).lootBonus * 100)}% loot).`;
 
   document.getElementById("gemRefillFocusBtn").textContent = `Refill Focus Energy (${FOCUS_REFILL_GEM_COST} gems)`;
   document.getElementById("gemRefillFocusBtn").disabled = state.gems < FOCUS_REFILL_GEM_COST || state.focusEnergy >= FOCUS_MAX;
