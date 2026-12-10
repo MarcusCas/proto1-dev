@@ -1218,6 +1218,85 @@ function signedFixed(value, digits = 1) {
   return `${value >= 0 ? "+" : ""}${value.toFixed(digits)}`;
 }
 
+function formatSecondsCompact(seconds) {
+  if (!Number.isFinite(seconds)) return "stable";
+  if (seconds >= 60) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.max(0, Math.round(seconds % 60));
+    return `${mins}m ${secs}s`;
+  }
+  return `${seconds.toFixed(1)}s`;
+}
+
+function pressureOutlook(state, stats, enemy) {
+  if (!enemy) {
+    return {
+      tier: "stable",
+      summary: "Steady",
+      detail: "No active enemy in sight.",
+      hint: "Resume the run to evaluate current pressure."
+    };
+  }
+  const hpRatio = Math.max(0, Math.min(1, state.partyHp / Math.max(1, stats.maxHp)));
+  const isCritical = hpRatio < 0.3;
+  const effectiveMitigation =
+    isCritical && stats.lastStandMitigationPercent > 0
+      ? Math.min(0.95, stats.mitigation + stats.lastStandMitigationPercent / 100)
+      : stats.mitigation;
+  const incomingPerSec = enemy.dps * (1 - effectiveMitigation);
+  const lifestealPerSec = stats.dps * (stats.lifestealPercent / 100);
+  const pulsePerSec = stats.mysticCount > 0 && stats.healPulseIntervalSec > 0
+    ? (stats.healPulseAmount * (isCritical && stats.reviveBlessingPercent > 0 ? (1 + stats.reviveBlessingPercent / 100) : 1)) /
+      stats.healPulseIntervalSec
+    : 0;
+  const sustainPerSec = stats.regenPerSec + lifestealPerSec + pulsePerSec;
+  const netDrainPerSec = incomingPerSec - sustainPerSec;
+  const timeToRoute = netDrainPerSec > 0 ? state.partyHp / netDrainPerSec : Number.POSITIVE_INFINITY;
+  const thornsDps = enemy.dps * (stats.thornsPercent / 100);
+  const critPulseDps = stats.strikerCount > 0 && stats.critPulseIntervalSec > 0
+    ? stats.critPulseAmount / stats.critPulseIntervalSec
+    : 0;
+  const enemyBurnPerSec = Math.max(0.1, stats.dps + thornsDps + critPulseDps);
+  const timeToWin = enemy.hp / enemyBurnPerSec;
+
+  let tier = "stable";
+  let summary = "Holding";
+  if (netDrainPerSec <= 0) {
+    tier = timeToWin <= 8 ? "advantage" : "stable";
+    summary = tier === "advantage" ? "Advantage" : "Holding";
+  } else if (timeToWin <= timeToRoute * 0.75) {
+    tier = "advantage";
+    summary = "Advantage";
+  } else if (timeToWin <= timeToRoute) {
+    tier = "strained";
+    summary = "Strained";
+  } else if (timeToRoute <= 10) {
+    tier = "critical";
+    summary = "Critical";
+  } else {
+    tier = "risky";
+    summary = "Risky";
+  }
+
+  let hint = "Balanced pace: decide between tempo push and banking resources.";
+  if (tier === "advantage") {
+    hint = "You can push tempo now; consider banking gold for the next cost spike.";
+  } else if (tier === "strained") {
+    hint = "Close tradeoff: one survival upgrade or a stance shift can flip this fight.";
+  } else if (tier === "risky") {
+    hint = "Pressure rising: Defensive stance or Guard/Recovery buys safer run momentum.";
+  } else if (tier === "critical") {
+    hint = "Collapse risk: spend now on survival and avoid greedy stance choices.";
+  }
+
+  return {
+    tier,
+    summary,
+    detail: `Enemy burn ${formatSecondsCompact(timeToWin)} vs route ${formatSecondsCompact(timeToRoute)}.`,
+    hint
+  };
+}
+
 function createEnemy(state) {
   const zone = ZONES[state.zoneIndex];
   const enemyLevel = state.wave + state.zoneIndex * 12;
@@ -2616,6 +2695,11 @@ function render(state) {
   document.getElementById("uniqueAbilityStatus").textContent = uniqueParts.length
     ? `★ Unique: ${uniqueParts.join(" | ")}`
     : "★ Unique: none active (only Uber/Godlike heroes or gear grant these).";
+  const pressure = pressureOutlook(state, stats, enemy);
+  const pressureStatus = document.getElementById("pressureOutlookStatus");
+  pressureStatus.className = `tiny pressure-outlook ${pressure.tier}`;
+  pressureStatus.textContent = `${pressure.summary}: ${pressure.detail}`;
+  document.getElementById("pressureOutlookHint").textContent = pressure.hint;
 
   document.getElementById("partyHpText").textContent = `${fmt(state.partyHp)} / ${fmt(stats.maxHp)}`;
   document.getElementById("partyHpBar").style.width = `${Math.max(0, Math.min(100, (state.partyHp / stats.maxHp) * 100))}%`;

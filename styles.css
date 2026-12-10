@@ -736,6 +736,27 @@ strong {
   font-size: 0.9rem;
 }
 
+.pressure-outlook {
+  font-weight: 650;
+}
+
+.pressure-outlook.advantage {
+  color: #9ee9ca;
+}
+
+.pressure-outlook.stable {
+  color: #d3ddff;
+}
+
+.pressure-outlook.strained {
+  color: #f2d89d;
+}
+
+.pressure-outlook.risky,
+.pressure-outlook.critical {
+  color: #ffb0bf;
+}
+
 .button-row {
   display: flex;
   gap: 10px;
