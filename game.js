@@ -616,6 +616,15 @@ function ensureZoneAccess(state) {
   state.zoneIndex = highestUnlockedZoneIndex(state);
 }
 
+function nextZoneGateSummary(state) {
+  const nextLockedIndex = ZONES.findIndex((zone, idx) => idx > state.zoneIndex && !isZoneUnlocked(state, idx));
+  if (nextLockedIndex < 0) return "All currently visible zone gates are open.";
+  const zone = ZONES[nextLockedIndex];
+  const issues = zoneUnlockIssues(state, nextLockedIndex);
+  if (!issues.length) return `${zone.name} is unlocked and ready.`;
+  return `Next gate: ${zone.name} needs ${issues.join(" + ")}.`;
+}
+
 const ZONE_MASTERY_GEM_REWARD = 15;
 
 // Premium currency (Gems) is only ever grantable through free gameplay
@@ -2731,6 +2740,7 @@ function render(state) {
       ? `${zone.name} (x${zone.rewardMult.toFixed(2)} rewards)`
       : `${zone.name} (Need ${issues.join(" + ")})`;
   });
+  document.getElementById("zoneGateStatus").textContent = nextZoneGateSummary(state);
   document.getElementById("autoEquipChk").checked = state.autoEquip;
   syncCustomSelect("partyRoleFilter", state.partyRoleFilter);
   syncCustomSelect("partyQualityFilter", state.partyQualityFilter);
