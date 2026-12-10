@@ -2930,11 +2930,27 @@ function render(state) {
     state.partyQualityFilter === "all"
       ? `${roleLabelMap[state.partyRoleFilter]}: ${visibleHeroes.length} shown (${state.heroes.length} total)`
       : `${roleLabelMap[state.partyRoleFilter]} / ${qualityLabelMap[state.partyQualityFilter]}: ${visibleHeroes.length} shown (${state.heroes.length} total)`;
+  const selectedHeroes = state.heroes.filter((hero) => selectedHeroIds.has(hero.id));
+  const selectedVanguards = selectedHeroes.filter((hero) => hero.roleKey === "vanguard").length;
+  const selectedMystics = selectedHeroes.filter((hero) => hero.roleKey === "mystic").length;
+  const selectedStrikers = selectedHeroes.filter((hero) => hero.roleKey === "striker").length;
+  const openSlots = Math.max(0, heroSlots - selectedHeroes.length);
+  const compositionText = `Selected ${selectedHeroes.length}/${heroSlots} | V ${selectedVanguards} • M ${selectedMystics} • S ${selectedStrikers}`;
+  let compositionHint = openSlots > 0
+    ? `${openSlots} slot${openSlots === 1 ? "" : "s"} open: fill for stronger wave consistency.`
+    : "Party full: tune role mix for pressure windows and recovery windows.";
+  if (selectedHeroes.length > 0 && selectedVanguards === 0) {
+    compositionHint = "No Vanguard selected: incoming damage pressure rises quickly.";
+  } else if (selectedHeroes.length > 2 && selectedMystics === 0) {
+    compositionHint = "No Mystic selected: no heal pulses to recover after spikes.";
+  }
+  document.getElementById("partySelectionSummary").innerHTML =
+    `<div class="summary-main">${compositionText}</div><div class="summary-hint">${compositionHint}</div>`;
   document.getElementById("heroShardsStatus").textContent = `Hero Shards: ${state.heroShards} (spend on Ascend below)`;
   const rosterHtml = visibleHeroes
     .map((hero) => {
-      const activeTag = partyIds.has(hero.id) ? "<span class='hero-tag'>Active</span>" : "";
-      const selectedTag = selectedHeroIds.has(hero.id) ? "<span class='hero-tag'>Selected</span>" : "";
+      const activeTag = partyIds.has(hero.id) ? "<span class='hero-tag hero-tag-active'>Active</span>" : "";
+      const selectedTag = selectedHeroIds.has(hero.id) ? "<span class='hero-tag hero-tag-selected'>Selected</span>" : "";
       const canAdd = selectedHeroIds.size < heroSlots || selectedHeroIds.has(hero.id);
       const breakdown = heroStatBreakdown(hero);
       const roleHint =
