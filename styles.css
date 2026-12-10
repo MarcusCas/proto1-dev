@@ -321,6 +321,21 @@ h2 {
   color: #ffd2dc;
 }
 
+.combat-command-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 6px;
+}
+
+.command-chip {
+  border: 1px solid rgba(98, 82, 132, 0.62);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 0.75rem;
+  color: #d3ddff;
+  background: rgba(24, 19, 39, 0.55);
+}
+
 .zone-progress-strip {
   margin: 10px 0 14px;
   padding: 12px;

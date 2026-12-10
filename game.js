@@ -2778,6 +2778,8 @@ function render(state) {
   pressureStatus.className = `tiny pressure-outlook ${pressure.tier}`;
   pressureStatus.textContent = `${pressure.summary}: ${pressure.detail}`;
   document.getElementById("pressureOutlookHint").textContent = pressure.hint;
+  document.getElementById("commandStanceReadout").textContent = `Stance: ${stats.stanceLabel}`;
+  document.getElementById("commandPressureReadout").textContent = `Pressure: ${pressure.summary}`;
 
   document.getElementById("partyHpText").textContent = `${fmt(state.partyHp)} / ${fmt(stats.maxHp)}`;
   document.getElementById("partyHpBar").style.width = `${Math.max(0, Math.min(100, (state.partyHp / stats.maxHp) * 100))}%`;
