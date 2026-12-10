@@ -11,6 +11,27 @@
     <header class="card">
       <h1>Echoes of the Shattered Wilds</h1>
       <p class="subtitle">Classic MMO-inspired idle RPG prototype (original IP)</p>
+      <div class="combat-command-banner">
+        <div class="combat-command-title">Combat Command Banner</div>
+        <div class="combat-command-main">
+          <div class="button-row combat-command-actions">
+            <button id="toggleRunBtn">Rest</button>
+            <button id="activeStrikeBtn">Rally Strike</button>
+            <button id="battlefieldPinBtn">Battlefield</button>
+          </div>
+          <div class="inline inline-control combat-zone-control">
+            <span>Current Zone</span>
+            <div class="custom-select" id="zoneSelectWrap">
+              <button type="button" id="zoneSelectBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
+                <span id="zoneSelectBtnText">Zone</span>
+                <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
+              </button>
+              <ul id="zoneSelectList" class="custom-select-list" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <p id="zoneGateStatus" class="tiny combat-zone-status"></p>
+        </div>
+      </div>
       <div class="zone-progress-strip">
         <div class="zone-progress-top">
           <div class="zone-progress-main">
@@ -90,9 +111,6 @@
           <div class="bar"><div id="focusBar" class="fill focus"></div></div>
           <div class="tiny">Use Focus Energy for manual burst attacks.</div>
         </div>
-        <div class="button-row">
-          <button id="activeStrikeBtn">Rally Strike</button>
-        </div>
         <div class="stats-grid two">
           <div><span class="label">Party DPS</span><strong id="dps"></strong></div>
           <div><span class="label">Regen / sec</span><strong id="regen"></strong></div>
@@ -118,28 +136,8 @@
 
       <article class="card" data-panel="runControls">
         <div class="panel-title-row">
-          <h2>Run & Zone</h2>
+          <h2>Combat Stance</h2>
           <button data-action="toggle-panel-pin" data-panel="runControls" class="pin-panel-btn">Pin</button>
-        </div>
-        <div class="ui-group">
-          <span class="label">Run State</span>
-          <div class="button-row">
-            <button id="toggleRunBtn">Rest</button>
-          </div>
-        </div>
-        <div class="ui-group">
-          <div class="inline inline-control">
-            <span>Current Zone</span>
-            <div class="custom-select" id="zoneSelectWrap">
-              <button type="button" id="zoneSelectBtn" class="custom-select-btn" aria-haspopup="listbox" aria-expanded="false">
-                <span id="zoneSelectBtnText">Zone</span>
-                <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
-              </button>
-              <ul id="zoneSelectList" class="custom-select-list" role="listbox" hidden></ul>
-            </div>
-          </div>
-          <p class="tiny">Pick where the party fights. Each zone changes enemy strength and rewards.</p>
-          <p id="zoneGateStatus" class="tiny"></p>
         </div>
         <div class="ui-group">
           <span class="label">Tactical Stance</span>

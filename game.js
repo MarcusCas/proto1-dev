@@ -2333,6 +2333,9 @@ function setupUi(stateRef) {
     state.running = !state.running;
     log(state, state.running ? "Party resumes hunting." : "Party rests.");
   });
+  document.getElementById("battlefieldPinBtn").addEventListener("click", () => {
+    togglePanelPin(stateRef.get(), "battlefield");
+  });
 
   document.getElementById("autoEquipChk").addEventListener("change", (e) => {
     stateRef.get().autoEquip = Boolean(e.target.checked);
@@ -2750,6 +2753,9 @@ function render(state) {
   document.getElementById("prestigeAutoMode").checked = state.prestigeMode === "auto";
   document.getElementById("prestigeManualMode").checked = state.prestigeMode === "manual";
   document.getElementById("toggleRunBtn").textContent = state.running ? "Rest" : "Resume";
+  const battlefieldPinned = Array.isArray(state.pinnedPanels) && state.pinnedPanels.includes("battlefield");
+  document.getElementById("battlefieldPinBtn").textContent = battlefieldPinned ? "Battlefield: Unpin" : "Battlefield: Pin";
+  document.getElementById("battlefieldPinBtn").classList.toggle("active", battlefieldPinned);
   document.getElementById("prestigeBtn").textContent = `Prestige (+${prestigeGain(state)} Echo Essence)`;
   document.getElementById("prestigeBtn").disabled = prestigeGain(state) <= 0;
   document.getElementById("prestigeGainText").textContent = `Current prestige reward: +${prestigeGain(state)} Echo Essence`;
