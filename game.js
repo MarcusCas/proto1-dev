@@ -616,13 +616,44 @@ function ensureZoneAccess(state) {
   state.zoneIndex = highestUnlockedZoneIndex(state);
 }
 
-function nextZoneGateSummary(state) {
+function nextZoneGateDetails(state) {
   const nextLockedIndex = ZONES.findIndex((zone, idx) => idx > state.zoneIndex && !isZoneUnlocked(state, idx));
-  if (nextLockedIndex < 0) return "All currently visible zone gates are open.";
+  if (nextLockedIndex < 0) {
+    return { summary: "All currently visible zone gates are open.", checks: [] };
+  }
   const zone = ZONES[nextLockedIndex];
+  const checks = [];
+  const highestWave = state.highestWave || 0;
+  const mastered = masteredZoneCount(state);
+  const essence = state.essence || 0;
+  const prestiges = state.totalPrestiges || 0;
+  checks.push({
+    label: `Wave ${highestWave}/${zone.unlockWave || 1}`,
+    met: highestWave >= (zone.unlockWave || 1)
+  });
+  if (zone.requireMasteredZones) {
+    checks.push({
+      label: `Mastery ${mastered}/${zone.requireMasteredZones}`,
+      met: mastered >= zone.requireMasteredZones
+    });
+  }
+  if (zone.requireEssence) {
+    checks.push({
+      label: `Essence ${essence}/${zone.requireEssence}`,
+      met: essence >= zone.requireEssence
+    });
+  }
+  if (zone.requirePrestiges) {
+    checks.push({
+      label: `Prestiges ${prestiges}/${zone.requirePrestiges}`,
+      met: prestiges >= zone.requirePrestiges
+    });
+  }
   const issues = zoneUnlockIssues(state, nextLockedIndex);
-  if (!issues.length) return `${zone.name} is unlocked and ready.`;
-  return `Next gate: ${zone.name} needs ${issues.join(" + ")}.`;
+  const summary = issues.length
+    ? `Next gate: ${zone.name} needs ${issues.join(" + ")}.`
+    : `${zone.name} is unlocked and ready.`;
+  return { summary, checks };
 }
 
 const ZONE_MASTERY_GEM_REWARD = 15;
@@ -2752,7 +2783,14 @@ function render(state) {
       ? `${zone.name} (x${zone.rewardMult.toFixed(2)} rewards)`
       : `${zone.name} (Need ${issues.join(" + ")})`;
   });
-  document.getElementById("zoneGateStatus").textContent = nextZoneGateSummary(state);
+  const gate = nextZoneGateDetails(state);
+  document.getElementById("zoneGateStatus").textContent = gate.summary;
+  const gateChecklist = document.getElementById("zoneGateChecklist");
+  if (gateChecklist) {
+    gateChecklist.innerHTML = gate.checks
+      .map((check) => `<div class="zone-gate-item ${check.met ? "met" : "missing"}">${check.met ? "✓" : "•"} ${check.label}</div>`)
+      .join("");
+  }
   document.getElementById("autoEquipChk").checked = state.autoEquip;
   syncCustomSelect("partyRoleFilter", state.partyRoleFilter);
   syncCustomSelect("partyQualityFilter", state.partyQualityFilter);

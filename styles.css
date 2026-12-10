@@ -296,6 +296,31 @@ h2 {
   margin: 0;
 }
 
+.zone-gate-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px;
+}
+
+.zone-gate-item {
+  border: 1px solid rgba(98, 82, 132, 0.6);
+  border-radius: 8px;
+  padding: 5px 7px;
+  font-size: 0.74rem;
+  color: #d3ddff;
+  background: rgba(24, 19, 39, 0.55);
+}
+
+.zone-gate-item.met {
+  border-color: rgba(126, 224, 195, 0.62);
+  color: #d9ffef;
+}
+
+.zone-gate-item.missing {
+  border-color: rgba(255, 176, 191, 0.62);
+  color: #ffd2dc;
+}
+
 .zone-progress-strip {
   margin: 10px 0 14px;
   padding: 12px;
