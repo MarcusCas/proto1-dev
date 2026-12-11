@@ -2674,8 +2674,26 @@ function setupUi(stateRef) {
       const imported = importState(code, state.profileName);
       imported.lastTickAt = Date.now();
       stateRef.set(imported);
-      setSaveTransferStatus("ok", `Integrity: verified and imported into profile "${imported.profileName}".`);
-      log(imported, `Imported save into profile "${imported.profileName}".`);
+      let sourceProfile = imported.profileName;
+      let sourceVersionLabel = `v${SAVE_FORMAT_VERSION}`;
+      let migrationSummary = "no migration";
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(code))));
+        sourceProfile = normalizedProfileName(parsed.profileName || (parsed.data && parsed.data.profileName) || imported.profileName);
+        const sourceVersion = Number(parsed.version ?? (parsed.data && parsed.data.version) ?? SAVE_FORMAT_VERSION);
+        sourceVersionLabel = Number.isFinite(sourceVersion) && sourceVersion > 0 ? `v${sourceVersion}` : sourceVersionLabel;
+        const migrations = [];
+        if (sourceProfile !== imported.profileName) migrations.push(`profile ${sourceProfile}\u2192${imported.profileName}`);
+        if (Number.isFinite(sourceVersion) && sourceVersion < SAVE_FORMAT_VERSION) migrations.push(`version v${sourceVersion}\u2192v${SAVE_FORMAT_VERSION}`);
+        if (migrations.length) migrationSummary = migrations.join(" + ");
+      } catch (_err) {
+        // The import succeeded; this fallback only affects display detail text.
+      }
+      setSaveTransferStatus(
+        "ok",
+        `Integrity: verified ${sourceVersionLabel} from "${sourceProfile}" and imported into "${imported.profileName}" (${migrationSummary}).`
+      );
+      log(imported, `Imported save from "${sourceProfile}" (${sourceVersionLabel}) into profile "${imported.profileName}" (${migrationSummary}).`);
     } catch (err) {
       const message = err instanceof Error && err.message ? err.message : "Invalid save code.";
       if (/integrity check/i.test(message)) {
