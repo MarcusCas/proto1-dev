@@ -4,6 +4,7 @@ const PROFILE_AUTH_KEY = "echoes_shattered_wilds_profile_auth_v1";
 const TICK_SECONDS = 0.25;
 const MAX_OFFLINE_SECONDS = 8 * 60 * 60;
 const MAX_LOG_LINES = 140;
+const SAVE_FORMAT_VERSION = 2;
 const FOCUS_MAX = 100;
 const FOCUS_REGEN_PER_SEC = 9;
 const FOCUS_STRIKE_COST = 20;
@@ -489,7 +490,7 @@ function baseState(profileName) {
   for (const zone of ZONES) zoneBest[zone.id] = 0;
   zoneBest[0] = 1;
   const state = {
-    version: 2,
+    version: SAVE_FORMAT_VERSION,
     profileName: normalizedProfileName(profileName || "default"),
     running: true,
     zoneIndex: 0,
@@ -1693,7 +1694,7 @@ function prestigeGain(state) {
 function performPrestige(state) {
   const gain = prestigeGain(state);
   if (gain <= 0) return false;
-  state.totalPrestiges = (state.totalPrestiges || 0) + 1;
+  const nextPrestigeCount = (state.totalPrestiges || 0) + 1;
   const previousProfile = state.profileName;
   const carriedEssence = state.essence + gain;
   const carryTokens = state.recruitTokens + Math.floor(gain / 2);
@@ -1713,6 +1714,7 @@ function performPrestige(state) {
   state.recruitTokens = carryTokens;
   state.heroShards = carryShards;
   state.gems = carriedGems;
+  state.totalPrestiges = nextPrestigeCount;
   state.zoneMasteryGemsGranted = preservedZoneMasteryGems;
   state.heroes = preservedHeroes;
   state.prestigeMode = preservedMode;
@@ -2159,6 +2161,18 @@ function updateSaveTransferStatusFromCode(rawCode, currentProfileName = "") {
       setSaveTransferStatus("warn", "Integrity: invalid code format. Export a fresh code and try again.");
       return;
     }
+    const saveVersion = Number(parsed.version ?? parsed.data.version ?? 1);
+    if (!Number.isFinite(saveVersion) || saveVersion < 1) {
+      setSaveTransferStatus("warn", "Integrity: invalid save version metadata. Export a fresh code and try again.");
+      return;
+    }
+    if (saveVersion > SAVE_FORMAT_VERSION) {
+      setSaveTransferStatus(
+        "warn",
+        `Integrity: checksum pending, but this code is version v${saveVersion} and this build supports up to v${SAVE_FORMAT_VERSION}. Import will be blocked until you update.`
+      );
+      return;
+    }
     const dataJson = JSON.stringify(parsed.data);
     if (!parsed.checksum || parsed.checksum !== computeSaveChecksum(dataJson)) {
       setSaveTransferStatus("warn", "Integrity: checksum mismatch (edited/corrupted). Import will be blocked.");
@@ -2169,11 +2183,18 @@ function updateSaveTransferStatusFromCode(rawCode, currentProfileName = "") {
     if (sourceProfile !== targetProfile) {
       setSaveTransferStatus(
         "warn",
-        `Integrity: checksum verified from "${sourceProfile}". Import will migrate it into current profile "${targetProfile}".`
+        `Integrity: checksum verified from "${sourceProfile}" (v${saveVersion}). Import will migrate it into current profile "${targetProfile}".`
       );
       return;
     }
-    setSaveTransferStatus("ok", `Integrity: checksum verified for profile "${targetProfile}". Ready to import.`);
+    if (saveVersion < SAVE_FORMAT_VERSION) {
+      setSaveTransferStatus(
+        "warn",
+        `Integrity: checksum verified (v${saveVersion}). Import will migrate this legacy save to v${SAVE_FORMAT_VERSION} for profile "${targetProfile}".`
+      );
+      return;
+    }
+    setSaveTransferStatus("ok", `Integrity: checksum verified for profile "${targetProfile}" (v${saveVersion}). Ready to import.`);
   } catch (_err) {
     setSaveTransferStatus("warn", "Integrity: invalid code format. Export a fresh code and try again.");
   }
@@ -2182,7 +2203,7 @@ function updateSaveTransferStatusFromCode(rawCode, currentProfileName = "") {
 function exportState(state) {
   const dataJson = JSON.stringify(state);
   const payload = JSON.stringify({
-    version: state.version,
+    version: SAVE_FORMAT_VERSION,
     profileName: state.profileName,
     checksum: computeSaveChecksum(dataJson),
     data: state
@@ -2195,6 +2216,13 @@ function importState(code, profileName) {
   const parsed = JSON.parse(text);
   if (!parsed || typeof parsed !== "object" || !parsed.data) {
     throw new Error("Invalid save payload");
+  }
+  const saveVersion = Number(parsed.version ?? parsed.data.version ?? 1);
+  if (!Number.isFinite(saveVersion) || saveVersion < 1) {
+    throw new Error("Invalid save version metadata.");
+  }
+  if (saveVersion > SAVE_FORMAT_VERSION) {
+    throw new Error(`Save code version v${saveVersion} is newer than this build (supports up to v${SAVE_FORMAT_VERSION}).`);
   }
   const dataJson = JSON.stringify(parsed.data);
   if (!parsed.checksum || parsed.checksum !== computeSaveChecksum(dataJson)) {
@@ -2652,6 +2680,8 @@ function setupUi(stateRef) {
       const message = err instanceof Error && err.message ? err.message : "Invalid save code.";
       if (/integrity check/i.test(message)) {
         setSaveTransferStatus("warn", "Integrity: import blocked because the checksum failed (edited/corrupted code).");
+      } else if (/newer than this build/i.test(message)) {
+        setSaveTransferStatus("warn", "Integrity: import blocked because this save code targets a newer game version.");
       } else {
         setSaveTransferStatus("warn", "Integrity: invalid save code format. Export again and retry.");
       }
