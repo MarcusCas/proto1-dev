@@ -2146,7 +2146,7 @@ function setSaveTransferStatus(tone, text) {
   statusEl.textContent = text;
 }
 
-function updateSaveTransferStatusFromCode(rawCode) {
+function updateSaveTransferStatusFromCode(rawCode, currentProfileName = "") {
   const code = String(rawCode || "").trim();
   if (!code) {
     setSaveTransferStatus("neutral", SAVE_TRANSFER_NEUTRAL_TEXT);
@@ -2164,7 +2164,16 @@ function updateSaveTransferStatusFromCode(rawCode) {
       setSaveTransferStatus("warn", "Integrity: checksum mismatch (edited/corrupted). Import will be blocked.");
       return;
     }
-    setSaveTransferStatus("ok", "Integrity: checksum verified. This save code is ready to import.");
+    const sourceProfile = normalizedProfileName(parsed.profileName || parsed.data.profileName || "default");
+    const targetProfile = normalizedProfileName(currentProfileName || sourceProfile || "default");
+    if (sourceProfile !== targetProfile) {
+      setSaveTransferStatus(
+        "warn",
+        `Integrity: checksum verified from "${sourceProfile}". Import will migrate it into current profile "${targetProfile}".`
+      );
+      return;
+    }
+    setSaveTransferStatus("ok", `Integrity: checksum verified for profile "${targetProfile}". Ready to import.`);
   } catch (_err) {
     setSaveTransferStatus("warn", "Integrity: invalid code format. Export a fresh code and try again.");
   }
@@ -2360,7 +2369,7 @@ function setupUi(stateRef) {
   const zoneBtnText = document.getElementById("zoneSelectBtnText");
   const saveTransferEl = document.getElementById("saveTransfer");
   saveTransferEl.addEventListener("input", () => {
-    updateSaveTransferStatusFromCode(saveTransferEl.value);
+    updateSaveTransferStatusFromCode(saveTransferEl.value, stateRef.get().profileName);
   });
   ZONES.forEach((zone, i) => {
     const option = document.createElement("li");
@@ -2614,13 +2623,14 @@ function setupUi(stateRef) {
     if (nextState.partyHp <= 0) nextState.partyHp = calcStats(nextState).maxHp;
     stateRef.set(nextState);
     updateProfileInput(nextState);
+    updateSaveTransferStatusFromCode(saveTransferEl.value, nextState.profileName);
     log(nextState, `Profile "${nextProfile}" loaded.`);
   });
 
   document.getElementById("exportSaveBtn").addEventListener("click", () => {
     const state = stateRef.get();
     saveTransferEl.value = exportState(state);
-    updateSaveTransferStatusFromCode(saveTransferEl.value);
+    updateSaveTransferStatusFromCode(saveTransferEl.value, state.profileName);
     log(state, `Exported save for profile "${state.profileName}".`);
   });
 
