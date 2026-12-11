@@ -1520,6 +1520,19 @@ textarea:focus {
   font-size: 0.82rem;
 }
 
+.save-integrity-status {
+  margin-top: 6px;
+  color: #b6c6de;
+}
+
+.save-integrity-status.ok {
+  color: #8be2bc;
+}
+
+.save-integrity-status.warn {
+  color: #ffb6c9;
+}
+
 @media (max-width: 900px) {
   .profile-row {
     grid-template-columns: 1fr;

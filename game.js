@@ -2131,9 +2131,43 @@ function saveIntegrityHash(str) {
 }
 
 const SAVE_INTEGRITY_SALT = "echoes-shattered-wilds-save-v1";
+const SAVE_TRANSFER_NEUTRAL_TEXT = "Integrity: Export signs this code; Import verifies tamper/corruption.";
+let saveTransferStatus = { tone: "neutral", text: SAVE_TRANSFER_NEUTRAL_TEXT };
 
 function computeSaveChecksum(dataJson) {
   return saveIntegrityHash(SAVE_INTEGRITY_SALT + dataJson);
+}
+
+function setSaveTransferStatus(tone, text) {
+  saveTransferStatus = { tone, text };
+  const statusEl = document.getElementById("saveIntegrityStatus");
+  if (!statusEl) return;
+  statusEl.className = `tiny save-integrity-status ${tone === "warn" ? "warn" : tone === "ok" ? "ok" : ""}`.trim();
+  statusEl.textContent = text;
+}
+
+function updateSaveTransferStatusFromCode(rawCode) {
+  const code = String(rawCode || "").trim();
+  if (!code) {
+    setSaveTransferStatus("neutral", SAVE_TRANSFER_NEUTRAL_TEXT);
+    return;
+  }
+  try {
+    const text = decodeURIComponent(escape(atob(code)));
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || !parsed.data) {
+      setSaveTransferStatus("warn", "Integrity: invalid code format. Export a fresh code and try again.");
+      return;
+    }
+    const dataJson = JSON.stringify(parsed.data);
+    if (!parsed.checksum || parsed.checksum !== computeSaveChecksum(dataJson)) {
+      setSaveTransferStatus("warn", "Integrity: checksum mismatch (edited/corrupted). Import will be blocked.");
+      return;
+    }
+    setSaveTransferStatus("ok", "Integrity: checksum verified. This save code is ready to import.");
+  } catch (_err) {
+    setSaveTransferStatus("warn", "Integrity: invalid code format. Export a fresh code and try again.");
+  }
 }
 
 function exportState(state) {
@@ -2324,6 +2358,10 @@ function setupUi(stateRef) {
   const zoneList = document.getElementById("zoneSelectList");
   const zoneBtn = document.getElementById("zoneSelectBtn");
   const zoneBtnText = document.getElementById("zoneSelectBtnText");
+  const saveTransferEl = document.getElementById("saveTransfer");
+  saveTransferEl.addEventListener("input", () => {
+    updateSaveTransferStatusFromCode(saveTransferEl.value);
+  });
   ZONES.forEach((zone, i) => {
     const option = document.createElement("li");
     option.className = "custom-select-option";
@@ -2581,14 +2619,16 @@ function setupUi(stateRef) {
 
   document.getElementById("exportSaveBtn").addEventListener("click", () => {
     const state = stateRef.get();
-    document.getElementById("saveTransfer").value = exportState(state);
+    saveTransferEl.value = exportState(state);
+    updateSaveTransferStatusFromCode(saveTransferEl.value);
     log(state, `Exported save for profile "${state.profileName}".`);
   });
 
   document.getElementById("importSaveBtn").addEventListener("click", () => {
     const state = stateRef.get();
-    const code = document.getElementById("saveTransfer").value.trim();
+    const code = saveTransferEl.value.trim();
     if (!code) {
+      setSaveTransferStatus("warn", "Integrity: no code pasted. Export or paste a code first.");
       log(state, "Paste an export code first.");
       return;
     }
@@ -2596,9 +2636,16 @@ function setupUi(stateRef) {
       const imported = importState(code, state.profileName);
       imported.lastTickAt = Date.now();
       stateRef.set(imported);
+      setSaveTransferStatus("ok", `Integrity: verified and imported into profile "${imported.profileName}".`);
       log(imported, `Imported save into profile "${imported.profileName}".`);
     } catch (err) {
-      log(state, err instanceof Error && err.message ? err.message : "Invalid save code.");
+      const message = err instanceof Error && err.message ? err.message : "Invalid save code.";
+      if (/integrity check/i.test(message)) {
+        setSaveTransferStatus("warn", "Integrity: import blocked because the checksum failed (edited/corrupted code).");
+      } else {
+        setSaveTransferStatus("warn", "Integrity: invalid save code format. Export again and retry.");
+      }
+      log(state, message);
     }
   });
 
@@ -2820,6 +2867,11 @@ function render(state) {
   syncCustomSelect("inventorySlotFilter", state.inventorySlotFilter);
   syncCustomSelect("inventoryRarityFilter", state.inventoryRarityFilter);
   syncCustomSelect("inventorySortOrder", state.inventorySortOrder);
+  const saveIntegrityStatus = document.getElementById("saveIntegrityStatus");
+  if (saveIntegrityStatus) {
+    saveIntegrityStatus.className = `tiny save-integrity-status ${saveTransferStatus.tone === "warn" ? "warn" : saveTransferStatus.tone === "ok" ? "ok" : ""}`.trim();
+    saveIntegrityStatus.textContent = saveTransferStatus.text;
+  }
   document.getElementById("prestigeAutoMode").checked = state.prestigeMode === "auto";
   document.getElementById("prestigeManualMode").checked = state.prestigeMode === "manual";
   document.getElementById("toggleRunBtn").textContent = state.running ? "Rest" : "Resume";
