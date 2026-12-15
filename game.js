@@ -1280,6 +1280,38 @@ function formatSecondsCompact(seconds) {
   return `${seconds.toFixed(1)}s`;
 }
 
+function zoneOutlook(zone) {
+  if (!zone) return "Zone outlook unavailable.";
+  return `Zone outlook: rewards x${zone.rewardMult.toFixed(2)} | enemies x${zone.hpMult.toFixed(2)} HP / x${zone.dpsMult.toFixed(2)} DPS.`;
+}
+
+function zoneRouteRecommendation(state, stats, enemy) {
+  const gate = nextZoneGateDetails(state);
+  const pressure = pressureOutlook(state, stats, enemy);
+
+  for (let idx = state.zoneIndex + 1; idx < ZONES.length; idx++) {
+    if (isZoneUnlocked(state, idx)) {
+      const nextZone = ZONES[idx];
+      if (pressure.tier === "critical" || pressure.tier === "risky") {
+        return `Route: stay here and stabilize before entering ${nextZone.name}; current pressure is ${pressure.summary.toLowerCase()}.`;
+      }
+      return `Route: enter ${nextZone.name} now for x${nextZone.rewardMult.toFixed(2)} rewards; the next gate is open.`;
+    }
+  }
+
+  if (gate.checks.length) {
+    const missing = gate.checks.filter((check) => !check.met);
+    if (missing.length) {
+      if (pressure.tier === "critical" || pressure.tier === "risky") {
+        return `Route: stabilize in the current zone first; next gate needs ${missing.map((check) => check.label).join(" + ")}.`;
+      }
+      return `Route: farm here toward ${gate.checks[0] ? missing.map((check) => check.label).join(" + ") : "the next gate"}; maintain rewards while preparing for the unlock.`;
+    }
+  }
+
+  return "Route: continue pushing the current route and bank resources for the next spike.";
+}
+
 function pressureOutlook(state, stats, enemy) {
   if (!enemy) {
     return {
@@ -2921,6 +2953,8 @@ function render(state) {
   });
   const gate = nextZoneGateDetails(state);
   document.getElementById("zoneGateStatus").textContent = gate.summary;
+  document.getElementById("zoneOutlookReadout").textContent = zoneOutlook(ZONES[state.zoneIndex]);
+  document.getElementById("zoneRouteRecommendation").textContent = zoneRouteRecommendation(state, stats, enemy);
   const gateChecklist = document.getElementById("zoneGateChecklist");
   if (gateChecklist) {
     gateChecklist.innerHTML = gate.checks

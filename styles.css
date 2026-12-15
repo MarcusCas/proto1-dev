@@ -296,6 +296,17 @@ h2 {
   margin: 0;
 }
 
+.zone-outlook-readout,
+.zone-route-recommendation {
+  margin: 0;
+  border: 1px solid rgba(201, 168, 106, 0.48);
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: #f3deb7;
+  background: rgba(57, 43, 30, 0.38);
+  line-height: 1.35;
+}
+
 .zone-gate-checklist {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
