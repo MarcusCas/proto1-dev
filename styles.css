@@ -336,6 +336,14 @@ h2 {
   background: rgba(24, 19, 39, 0.55);
 }
 
+.command-consequence-chip {
+  grid-column: 1 / -1;
+  border-color: rgba(201, 168, 106, 0.58);
+  color: #f3deb7;
+  line-height: 1.35;
+  background: rgba(57, 43, 30, 0.38);
+}
+
 .zone-progress-strip {
   margin: 10px 0 14px;
   padding: 12px;

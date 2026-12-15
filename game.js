@@ -1286,7 +1286,8 @@ function pressureOutlook(state, stats, enemy) {
       tier: "stable",
       summary: "Steady",
       detail: "No active enemy in sight.",
-      hint: "Resume the run to evaluate current pressure."
+      hint: "Resume the run to evaluate current pressure.",
+      consequence: "No immediate fight risk; keep resources available for the next upgrade."
     };
   }
   const hpRatio = Math.max(0, Math.min(1, state.partyHp / Math.max(1, stats.maxHp)));
@@ -1331,21 +1332,27 @@ function pressureOutlook(state, stats, enemy) {
   }
 
   let hint = "Balanced pace: decide between tempo push and banking resources.";
+  let consequence = "Fight is sustainable; keep farming while saving for the next upgrade threshold.";
   if (tier === "advantage") {
     hint = "You can push tempo now; consider banking gold for the next cost spike.";
+    consequence = "Likely win before collapse; keep tempo, then bank gold for the next cost spike.";
   } else if (tier === "strained") {
     hint = "Close tradeoff: one survival upgrade or a stance shift can flip this fight.";
+    consequence = "Close fight: Defensive stance may preserve the run, at the cost of damage and loot tempo.";
   } else if (tier === "risky") {
     hint = "Pressure rising: Defensive stance or Guard/Recovery buys safer run momentum.";
+    consequence = "Enemy may outlast the party; trade faster rewards for a safer run with Defensive stance.";
   } else if (tier === "critical") {
     hint = "Collapse risk: spend now on survival and avoid greedy stance choices.";
+    consequence = "Wipe risk is immediate; prioritize survival over loot and tempo.";
   }
 
   return {
     tier,
     summary,
     detail: `Enemy burn ${formatSecondsCompact(timeToWin)} vs route ${formatSecondsCompact(timeToRoute)}.`,
-    hint
+    hint,
+    consequence
   };
 }
 
@@ -2885,6 +2892,7 @@ function render(state) {
   document.getElementById("pressureOutlookHint").textContent = pressure.hint;
   document.getElementById("commandStanceReadout").textContent = `Stance: ${stats.stanceLabel}`;
   document.getElementById("commandPressureReadout").textContent = `Pressure: ${pressure.summary}`;
+  document.getElementById("commandConsequenceReadout").textContent = `Tradeoff: ${pressure.consequence}`;
 
   document.getElementById("partyHpText").textContent = `${fmt(state.partyHp)} / ${fmt(stats.maxHp)}`;
   document.getElementById("partyHpBar").style.width = `${Math.max(0, Math.min(100, (state.partyHp / stats.maxHp) * 100))}%`;
