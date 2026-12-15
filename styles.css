@@ -371,6 +371,48 @@ h2 {
     0 7px 16px rgba(0, 0, 0, 0.28);
 }
 
+.zone-progress-strip {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.zone-progress-strip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.44;
+  background:
+    radial-gradient(ellipse at 12% 84%, rgba(255, 255, 255, 0.10) 0 2%, transparent 2.5%),
+    radial-gradient(ellipse at 82% 18%, rgba(255, 255, 255, 0.08) 0 3%, transparent 3.5%),
+    repeating-linear-gradient(158deg, transparent 0 22px, rgba(255, 255, 255, 0.025) 23px 24px, transparent 25px 38px);
+}
+
+.zone-progress-strip.zone-theme-0 { background-color: rgba(25, 20, 43, 0.65); }
+.zone-progress-strip.zone-theme-1 { background:
+  repeating-linear-gradient(12deg, rgba(201, 168, 106, 0.035) 0 2px, transparent 2px 12px),
+  linear-gradient(145deg, rgba(107, 76, 46, 0.38), rgba(25, 20, 43, 0.72)); }
+.zone-progress-strip.zone-theme-2 { background:
+  radial-gradient(ellipse at 78% 62%, rgba(158, 75, 62, 0.22), transparent 38%),
+  linear-gradient(145deg, rgba(96, 48, 46, 0.38), rgba(25, 20, 43, 0.72)); }
+.zone-progress-strip.zone-theme-3 { background:
+  repeating-linear-gradient(135deg, rgba(153, 184, 210, 0.025) 0 3px, transparent 3px 16px),
+  linear-gradient(145deg, rgba(55, 68, 94, 0.42), rgba(20, 18, 38, 0.78)); }
+.zone-progress-strip.zone-theme-4 { background:
+  radial-gradient(circle at 18% 76%, rgba(190, 225, 236, 0.14), transparent 22%),
+  linear-gradient(145deg, rgba(69, 105, 122, 0.42), rgba(25, 20, 43, 0.78)); }
+.zone-progress-strip.zone-theme-5 { background:
+  radial-gradient(ellipse at 72% 30%, rgba(79, 150, 146, 0.18), transparent 34%),
+  linear-gradient(145deg, rgba(48, 91, 92, 0.42), rgba(20, 18, 38, 0.78)); }
+.zone-progress-strip.zone-theme-6 { background:
+  repeating-linear-gradient(-8deg, rgba(182, 201, 227, 0.035) 0 2px, transparent 2px 18px),
+  linear-gradient(145deg, rgba(71, 78, 118, 0.44), rgba(20, 18, 38, 0.78)); }
+.zone-progress-strip.zone-theme-7 { background:
+  radial-gradient(circle at 72% 24%, rgba(205, 119, 79, 0.18), transparent 30%),
+  linear-gradient(145deg, rgba(105, 58, 48, 0.46), rgba(25, 18, 36, 0.82)); }
+
 .zone-progress-top {
   display: grid;
   grid-template-columns: 1.6fr 1.6fr 1.2fr;

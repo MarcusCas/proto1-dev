@@ -604,6 +604,20 @@ function isZoneUnlocked(state, zoneIndex) {
   return zoneUnlockIssues(state, zoneIndex).length === 0;
 }
 
+function normalizePrestigeProgress(state) {
+  const explicitCount = Number(state.totalPrestiges);
+  let count = Number.isFinite(explicitCount) && explicitCount >= 0 ? Math.floor(explicitCount) : 0;
+
+  if (Array.isArray(state.logs)) {
+    for (const entry of state.logs) {
+      const match = String(entry).match(/Prestige complete \(#(\d+)\)/i);
+      if (match) count = Math.max(count, Number(match[1]) || 0);
+    }
+  }
+
+  state.totalPrestiges = count;
+}
+
 function highestUnlockedZoneIndex(state) {
   let unlocked = 0;
   ZONES.forEach((zone, idx) => {
@@ -1761,6 +1775,8 @@ function performPrestige(state) {
   ensureEssencePlan(state);
   state.logs = keepLogs;
   log(state, `Prestige complete (#${state.totalPrestiges}). Gained ${gain} Echo Essence, +${gemGain} Gems.`);
+  normalizePrestigeProgress(state);
+  save(state);
   return true;
 }
 
@@ -1957,6 +1973,7 @@ function normalizeSelections(state) {
   normalizePinnedDockOrder(state);
   normalizeFilterPrefs(state);
   normalizeRunStance(state);
+  normalizePrestigeProgress(state);
   ensureZoneAccess(state);
   ensureZoneBestWaves(state);
   ensureHeroSnapshots(state);
@@ -2816,6 +2833,10 @@ function render(state) {
   if (!state.currentEnemy && state.running) state.currentEnemy = enemy;
 
   document.getElementById("zoneName").textContent = ZONES[state.zoneIndex].name;
+  const zoneProgressStrip = document.getElementById("zoneProgressStrip");
+  if (zoneProgressStrip) {
+    zoneProgressStrip.className = `zone-progress-strip zone-theme-${state.zoneIndex}`;
+  }
   const currentZone = ZONES[state.zoneIndex];
   const currentBest = state.zoneBestWaves[state.zoneIndex] || 0;
   const currentFraction = zoneProgressFraction(state, state.zoneIndex);
@@ -2981,6 +3002,8 @@ function render(state) {
   document.getElementById("prestigeBtn").textContent = `Prestige (+${prestigeGain(state)} Echo Essence)`;
   document.getElementById("prestigeBtn").disabled = prestigeGain(state) <= 0;
   document.getElementById("prestigeGainText").textContent = `Current prestige reward: +${prestigeGain(state)} Echo Essence`;
+  const prestigeCountEl = document.getElementById("prestigeCountText");
+  if (prestigeCountEl) prestigeCountEl.textContent = `Prestiges: ${state.totalPrestiges || 0}/4 for Frostvein Rift`;
   document.getElementById("activeStrikeBtn").textContent = `Rally Strike (${FOCUS_STRIKE_COST} focus)`;
   document.getElementById("activeStrikeBtn").disabled = !state.running || state.focusEnergy < FOCUS_STRIKE_COST;
   document.getElementById("stanceDefensiveBtn").classList.toggle("active", state.runStance === "defensive");
