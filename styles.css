@@ -307,6 +307,51 @@ h2 {
   line-height: 1.35;
 }
 
+.next-run-decision {
+  display: grid;
+  grid-template-columns: auto minmax(150px, 0.8fr) minmax(220px, 1.4fr);
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  border: 2px solid rgba(126, 224, 195, 0.56);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: linear-gradient(90deg, rgba(45, 77, 67, 0.72), rgba(35, 29, 59, 0.72));
+}
+
+.next-run-decision.risk {
+  border-color: rgba(255, 176, 191, 0.72);
+  background: linear-gradient(90deg, rgba(91, 48, 67, 0.72), rgba(35, 29, 59, 0.72));
+}
+
+.next-run-decision.push {
+  border-color: rgba(126, 224, 195, 0.72);
+  background: linear-gradient(90deg, rgba(45, 77, 67, 0.82), rgba(35, 29, 59, 0.72));
+}
+
+.next-run-decision.balanced {
+  border-color: rgba(201, 168, 106, 0.72);
+  background: linear-gradient(90deg, rgba(77, 61, 39, 0.78), rgba(35, 29, 59, 0.72));
+}
+
+.next-run-label {
+  color: #d7f3e8;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.next-run-decision strong {
+  color: #effff7;
+  font-size: 0.92rem;
+}
+
+.next-run-reason {
+  color: #e5dbca;
+  font-size: 0.78rem;
+}
+
 .zone-gate-checklist {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -1619,6 +1664,11 @@ textarea:focus {
 }
 
 @media (max-width: 620px) {
+  .next-run-decision {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
   .pinned-metrics {
     grid-template-columns: 1fr;
   }

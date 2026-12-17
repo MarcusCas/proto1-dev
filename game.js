@@ -1326,6 +1326,59 @@ function zoneRouteRecommendation(state, stats, enemy) {
   return "Route: continue pushing the current route and bank resources for the next spike.";
 }
 
+function nextRunDecision(state, stats, enemy) {
+  const pressure = pressureOutlook(state, stats, enemy);
+  const hpRatio = Math.max(0, Math.min(1, state.partyHp / Math.max(1, stats.maxHp)));
+
+  if (pressure.tier === "critical" || pressure.tier === "risky") {
+    return {
+      tone: "risk",
+      action: "Recover and stabilize",
+      reason: `Party is at ${Math.round(hpRatio * 100)}% HP. Use Defensive stance and Camp Recovery before risking the next gate.`
+    };
+  }
+
+  if (pressure.tier === "advantage") {
+    let openNextZone = null;
+    for (let idx = state.zoneIndex + 1; idx < ZONES.length; idx++) {
+      if (isZoneUnlocked(state, idx)) {
+        openNextZone = ZONES[idx];
+        break;
+      }
+    }
+    if (openNextZone) {
+      return {
+        tone: "push",
+        action: "Push the open route",
+        reason: "Pressure is favorable and the next unlock is ready; spend the advantage now rather than letting it fade."
+      };
+    }
+    return {
+      tone: "push",
+      action: "Push tempo",
+      reason: "You have favorable fight pressure. Use Aggressive stance or Rally Strike, then bank a portion of Gold for the next tier."
+    };
+  }
+
+  const atkCost = upgradeCost("attack", state.upgrades.attack);
+  const defCost = upgradeCost("defense", state.upgrades.defense);
+  const regCost = upgradeCost("regen", state.upgrades.regen);
+  const nextCost = Math.min(atkCost, defCost, regCost);
+  if (state.gold >= nextCost) {
+    return {
+      tone: "push",
+      action: "Spend on the next upgrade",
+      reason: "Resources are ready to improve tempo or survival now; keeping Gold idle does not change the current pressure."
+    };
+  }
+
+  return {
+    tone: "balanced",
+    action: "Balance and bank",
+    reason: `Maintain this route while saving Gold. Your next upgrade is ${fmt(nextCost - state.gold)} Gold away.`
+  };
+}
+
 function pressureOutlook(state, stats, enemy) {
   if (!enemy) {
     return {
@@ -1638,12 +1691,12 @@ function simulateTick(state, dt, quiet = false) {
 
   const enemy = state.currentEnemy;
   enemy.hp -= stats.dps * dt;
+  const isCritical = state.partyHp / stats.maxHp < 0.3;
   state.partyHp = Math.min(stats.maxHp, state.partyHp + stats.regenPerSec * dt);
   // Vanguards (tanks) passively mitigate incoming damage — see calcStats.
   // Last Stand (Vanguard Ascension skill) adds extra mitigation only while
   // the party is critically low (below 30% HP) — a comeback mechanic, not a
   // permanent buff.
-  const isCritical = state.partyHp / stats.maxHp < 0.3;
   const effectiveMitigation =
     isCritical && stats.lastStandMitigationPercent > 0
       ? Math.min(0.95, stats.mitigation + stats.lastStandMitigationPercent / 100)
@@ -2976,6 +3029,11 @@ function render(state) {
   document.getElementById("zoneGateStatus").textContent = gate.summary;
   document.getElementById("zoneOutlookReadout").textContent = zoneOutlook(ZONES[state.zoneIndex]);
   document.getElementById("zoneRouteRecommendation").textContent = zoneRouteRecommendation(state, stats, enemy);
+  const nextRun = nextRunDecision(state, stats, enemy);
+  const nextRunDecisionEl = document.getElementById("nextRunDecision");
+  nextRunDecisionEl.className = `next-run-decision ${nextRun.tone}`.trim();
+  document.getElementById("nextRunAction").textContent = nextRun.action;
+  document.getElementById("nextRunReason").textContent = nextRun.reason;
   const gateChecklist = document.getElementById("zoneGateChecklist");
   if (gateChecklist) {
     gateChecklist.innerHTML = gate.checks
