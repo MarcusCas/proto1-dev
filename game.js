@@ -2885,6 +2885,24 @@ function render(state) {
   const enemy = state.currentEnemy || createEnemy(state);
   if (!state.currentEnemy && state.running) state.currentEnemy = enemy;
 
+  const quickStartSteps = document.getElementById("quickStartSteps");
+  if (quickStartSteps) {
+    const selectedCount = Array.isArray(state.selectedHeroIds) ? state.selectedHeroIds.length : 0;
+    const nextUpgradeCost = Math.min(
+      upgradeCost("attack", state.upgrades.attack),
+      upgradeCost("defense", state.upgrades.defense),
+      upgradeCost("regen", state.upgrades.regen)
+    );
+    const steps = [
+      { complete: state.running, label: state.running ? "✓ Run active" : "1 Resume run" },
+      { complete: selectedCount > 0, label: selectedCount > 0 ? `✓ Party ${selectedCount} selected` : "2 Select party" },
+      { complete: state.gold >= nextUpgradeCost, label: state.gold >= nextUpgradeCost ? "✓ Upgrade ready" : `3 Save ${fmt(nextUpgradeCost - state.gold)}g` }
+    ];
+    quickStartSteps.innerHTML = steps.map((step) =>
+      `<div class="quick-start-step ${step.complete ? "complete" : ""}">${step.label}</div>`
+    ).join("");
+  }
+
   document.getElementById("zoneName").textContent = ZONES[state.zoneIndex].name;
   const zoneProgressStrip = document.getElementById("zoneProgressStrip");
   if (zoneProgressStrip) {

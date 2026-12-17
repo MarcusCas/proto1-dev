@@ -239,6 +239,48 @@ h2 {
   font-size: 1.15rem;
 }
 
+.quick-start-strip {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  border: 1px solid rgba(201, 168, 106, 0.48);
+  border-radius: 10px;
+  padding: 7px 9px;
+  background: rgba(57, 43, 30, 0.34);
+}
+
+.quick-start-label {
+  color: #f3deb7;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.quick-start-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.quick-start-step {
+  min-width: 0;
+  border: 1px solid rgba(98, 82, 132, 0.62);
+  border-radius: 8px;
+  padding: 5px 7px;
+  color: #d3ddff;
+  background: rgba(24, 19, 39, 0.55);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.quick-start-step.complete {
+  border-color: rgba(126, 224, 195, 0.62);
+  color: #d9ffef;
+}
+
 .combat-command-banner {
   margin: 0 0 14px;
   padding: 10px 12px;
@@ -1665,6 +1707,14 @@ textarea:focus {
 }
 
 @media (max-width: 620px) {
+  .quick-start-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .quick-start-steps {
+    grid-template-columns: 1fr;
+  }
+
   .next-run-decision {
     grid-template-columns: 1fr;
     gap: 4px;
