@@ -607,12 +607,26 @@ function isZoneUnlocked(state, zoneIndex) {
 function normalizePrestigeProgress(state) {
   const explicitCount = Number(state.totalPrestiges);
   let count = Number.isFinite(explicitCount) && explicitCount >= 0 ? Math.floor(explicitCount) : 0;
+  let legacyZeroLogCount = 0;
 
   if (Array.isArray(state.logs)) {
     for (const entry of state.logs) {
       const match = String(entry).match(/Prestige complete \(#(\d+)\)/i);
-      if (match) count = Math.max(count, Number(match[1]) || 0);
+      if (!match) continue;
+      const loggedCount = Number(match[1]) || 0;
+      if (loggedCount === 0) {
+        legacyZeroLogCount += 1;
+      } else {
+        count = Math.max(count, loggedCount);
+      }
     }
+  }
+
+  // Older production builds incremented and then overwrote totalPrestiges
+  // while resetting the run. Their recovery logs use #0 for every prestige.
+  // Count those legacy entries only when no numbered count is available.
+  if (count === 0 && legacyZeroLogCount > 0) {
+    count = legacyZeroLogCount;
   }
 
   state.totalPrestiges = count;
@@ -2643,7 +2657,12 @@ function setupUi(stateRef) {
 
   document.getElementById("prestigeBtn").addEventListener("click", () => {
     const state = stateRef.get();
-    if (!performPrestige(state)) log(state, "Push deeper before prestiging (reach wave 25+).");
+    if (performPrestige(state)) {
+      render(state);
+    } else {
+      log(state, "Push deeper before prestiging (reach wave 25+).");
+      render(state);
+    }
   });
 
   document.getElementById("buyAttackBtn").addEventListener("click", () => buyUpgrade(stateRef.get(), "attack"));
