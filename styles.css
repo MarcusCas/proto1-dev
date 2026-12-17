@@ -349,7 +349,8 @@ h2 {
 
 .next-run-reason {
   color: #e5dbca;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
 
 .zone-gate-checklist {
